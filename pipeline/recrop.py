@@ -68,7 +68,7 @@ def ink_bbox(page: fitz.Page, rect: fitz.Rect, pad: float = 3.0, thr: int = 200)
                 if abs(k2) >= len(rows) or abs(rows[k2] - run[-1]) != 1:
                     break
                 run.append(rows[k2]); k = k2
-            if len(run) <= 3:
+            if len(run) <= 3 and len(run) < len(rows):
                 nxt = rows[len(run)] if edge == 0 else rows[-len(run) - 1]
                 gap = abs(nxt - run[-1])
                 wide = max(m[r].sum() for r in run) > 0.6 * m.shape[1]
