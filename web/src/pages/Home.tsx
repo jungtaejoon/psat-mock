@@ -7,7 +7,9 @@ import { loadIndex, loadPaper } from "../data";
 import {
   deleteSession,
   listSessions,
+  markedItems,
   newSession,
+  toggleMark,
   seenKeys,
   wrongItems,
 } from "../store";
@@ -424,6 +426,7 @@ export const sessionsOf = (examId: string): Session[] =>
 function HistoryTab({ exam, papers }: { exam: ExamDef; papers: PaperMeta[] }) {
   const [sessions, setSessions] = useState(() => sessionsOf(exam.id));
   const [wrong, setWrong] = useState<ItemRef[] | null>(null);
+  const [markVer, setMarkVer] = useState(0);
   const subjects = useMemo(
     () =>
       ordered(
@@ -458,8 +461,49 @@ function HistoryTab({ exam, papers }: { exam: ExamDef; papers: PaperMeta[] }) {
     });
   }, [sessions, papers]);
 
+  const marked = useMemo(() => {
+    const mine = new Set(papers.map((p) => p.id));
+    return markedItems().filter((r) => mine.has(r.paperId));
+  }, [papers, markVer]);
+  const subjOf0 = (id: string) => papers.find((p) => p.id === id)?.subject;
+  const markedCard = marked.length > 0 && (
+    <div className="card wrong-card marked-card">
+      <div>
+        <strong>⚑ 체크한 문항</strong>
+        <div className="muted">
+          다시 보기로 체크한 문항 {marked.length}개 ·{" "}
+          {subjects
+            .map((s) => [s, marked.filter((w) => subjOf0(w.paperId) === s).length] as const)
+            .filter(([, n]) => n > 0)
+            .map(([s, n]) => `${s} ${n}`)
+            .join(" / ")}
+        </div>
+      </div>
+      <div className="row">
+        <button
+          className="btn ghost"
+          onClick={() => {
+            if (!confirm(`체크한 ${marked.length}문항의 체크를 모두 지울까요?`)) return;
+            marked.forEach((r) => toggleMark(r));
+            setMarkVer((v) => v + 1);
+          }}
+        >
+          체크 모두 지우기
+        </button>
+        <button
+          className="btn primary"
+          onClick={() => start(exam, `${exam.name} 체크한 문항 다시 풀기 ${marked.length}문항`, "practice", marked)}
+        >
+          체크한 문제 다시 풀기
+        </button>
+      </div>
+    </div>
+  );
+
   if (!sessions.length)
-    return (
+    return marked.length ? (
+      <>{markedCard}</>
+    ) : (
       <p className="muted empty">
         아직 푼 기록이 없습니다. 연도별 기출이나 기출 섞어 풀기를 시작해 보세요.
       </p>
@@ -468,6 +512,7 @@ function HistoryTab({ exam, papers }: { exam: ExamDef; papers: PaperMeta[] }) {
 
   return (
     <>
+      {markedCard}
       {wrong && wrong.length > 0 && (
         <div className="card wrong-card">
           <div>

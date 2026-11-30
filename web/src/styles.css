@@ -703,6 +703,20 @@ canvas.region {
   border-radius: var(--radius);
   overflow: hidden;
 }
+.result-line {
+  display: flex;
+  align-items: center;
+}
+.result-line .flag {
+  margin: 0 10px 0 0;
+  flex: none;
+}
+.flag.sm {
+  padding: 2px 9px;
+}
+.marked-card {
+  border-color: var(--warn);
+}
 .result-row {
   width: 100%;
   display: flex;

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { CIRCLED, answerLabel, loadPaper } from "../data";
 import { choicesOf, groupOf } from "../exams";
-import { getSession, newSession } from "../store";
+import { getSession, markedItems, newSession, toggleMark } from "../store";
 import { navigate } from "../router";
 import { ExplanationPanel, QuestionImage } from "../QuestionView";
 import Talk from "../talk/Talk";
@@ -20,6 +20,17 @@ export default function Result({ id }: { id: string }) {
   const [papers, setPapers] = useState<Map<string, Paper> | null>(null);
   const [onlyWrong, setOnlyWrong] = useState(false);
   const [open, setOpen] = useState<number | null>(null);
+  const [marks, setMarks] = useState(() => new Set(markedItems().map((r) => `${r.paperId}#${r.no}`)));
+  const flip = (ref: { paperId: string; no: number }) => {
+    const on = toggleMark(ref);
+    setMarks((m) => {
+      const n = new Set(m);
+      const k = `${ref.paperId}#${ref.no}`;
+      if (on) n.add(k);
+      else n.delete(k);
+      return n;
+    });
+  };
 
   useEffect(() => {
     if (!s) return;
@@ -127,6 +138,7 @@ export default function Result({ id }: { id: string }) {
           .filter((r) => !onlyWrong || !r.ok)
           .map((r) => (
             <li key={r.i} className={r.ok ? "ok" : "no"}>
+              <div className="result-line">
               <button
                 className="result-row"
                 onClick={() => setOpen(open === r.i ? null : r.i)}
@@ -144,6 +156,16 @@ export default function Result({ id }: { id: string }) {
                   {answerLabel(r.q.answer, choicesOf(r.paper))}
                 </span>
               </button>
+              <button
+                className={`flag sm ${marks.has(`${r.ref.paperId}#${r.ref.no}`) ? "on" : ""}`}
+                onClick={() => flip(r.ref)}
+                aria-pressed={marks.has(`${r.ref.paperId}#${r.ref.no}`)}
+                aria-label={`문 ${r.i + 1} 다시 보기 체크`}
+                title="나중에 다시 볼 문항으로 체크"
+              >
+                ⚑
+              </button>
+              </div>
               {open === r.i && (
                 <div className="result-detail">
                   <QuestionImage

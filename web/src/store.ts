@@ -70,3 +70,40 @@ export function seenKeys(): Set<string> {
   for (const s of read()) s.items.forEach((r, i) => s.answers[i] !== undefined && set.add(`${r.paperId}#${r.no}`));
   return set;
 }
+
+/* ── 체크한 문항(나중에 다시 보기): 기록과 따로, 지울 때까지 남는다 ── */
+const MARK_KEY = "alltests.marks.v1";
+const mkey = (r: ItemRef) => `${r.paperId}#${r.no}`;
+
+function readMarks(): (ItemRef & { at: number })[] {
+  try {
+    return JSON.parse(localStorage.getItem(MARK_KEY) || "[]");
+  } catch {
+    return [];
+  }
+}
+function writeMarks(list: (ItemRef & { at: number })[]) {
+  try {
+    localStorage.setItem(MARK_KEY, JSON.stringify(list.slice(0, 3000)));
+  } catch {
+    /* 저장 불가 — 무시 */
+  }
+}
+/** 체크한 문항 (최근 체크 순) */
+export function markedItems(): ItemRef[] {
+  return readMarks()
+    .sort((a, b) => b.at - a.at)
+    .map(({ paperId, no }) => ({ paperId, no }));
+}
+export function isMarked(r: ItemRef): boolean {
+  const k = mkey(r);
+  return readMarks().some((m) => mkey(m) === k);
+}
+/** 체크를 켜거나 끄고, 켜졌으면 true */
+export function toggleMark(r: ItemRef): boolean {
+  const k = mkey(r);
+  const list = readMarks();
+  const on = !list.some((m) => mkey(m) === k);
+  writeMarks(on ? [{ paperId: r.paperId, no: r.no, at: Date.now() }, ...list] : list.filter((m) => mkey(m) !== k));
+  return on;
+}

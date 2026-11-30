@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CIRCLED, answerLabel, loadPaper, pdfUrl } from "../data";
 import { choicesOf, groupOf } from "../exams";
 import { prefetchPdf } from "../pdf";
-import { getSession, saveSession } from "../store";
+import { getSession, markedItems, saveSession, toggleMark } from "../store";
 import { navigate } from "../router";
 import { ExplanationPanel, QuestionImage } from "../QuestionView";
 import Talk from "../talk/Talk";
@@ -122,13 +122,27 @@ export default function Exam({ id }: { id: string }) {
       ...x,
       revealed: [...new Set([...x.revealed, x.current])],
     }));
-  const toggleFlag = () =>
+  // 체크(다시 보기)는 이 기록뿐 아니라 기기에 따로 남겨, 기록·오답노트의 "체크한 문항"에서 다시 풀 수 있게 한다
+  const [marks, setMarks] = useState(() => new Set(markedItems().map((r) => `${r.paperId}#${r.no}`)));
+  const flagged = (i: number) => {
+    const r = s?.items[i];
+    return !!r && marks.has(`${r.paperId}#${r.no}`);
+  };
+  const toggleFlag = () => {
+    if (!item) return;
+    const on = toggleMark(item);
+    setMarks((m) => {
+      const n = new Set(m);
+      const k = `${item.paperId}#${item.no}`;
+      if (on) n.add(k);
+      else n.delete(k);
+      return n;
+    });
     update((x) => ({
       ...x,
-      flags: x.flags.includes(x.current)
-        ? x.flags.filter((f) => f !== x.current)
-        : [...x.flags, x.current],
+      flags: on ? [...new Set([...x.flags, x.current])] : x.flags.filter((f) => f !== x.current),
     }));
+  };
 
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
@@ -235,11 +249,12 @@ export default function Exam({ id }: { id: string }) {
               </span>
             )}
             <button
-              className={`flag ${s.flags.includes(cur) ? "on" : ""}`}
+              className={`flag ${flagged(cur) ? "on" : ""}`}
               onClick={toggleFlag}
-              aria-pressed={s.flags.includes(cur)}
+              aria-pressed={flagged(cur)}
+              title="체크한 문항은 시험 첫 화면의 '기록·오답노트'에 모여요"
             >
-              ⚑ 다시 보기
+              {flagged(cur) ? "⚑ 체크함" : "⚑ 다시 보기"}
             </button>
           </div>
 
@@ -372,7 +387,7 @@ export default function Exam({ id }: { id: string }) {
                     onClick={() => (go(i), setOmrOpen(false))}
                   >
                     {i + 1}
-                    {s.flags.includes(i) && <span className="fl">⚑</span>}
+                    {flagged(i) && <span className="fl">⚑</span>}
                   </button>
                   {Array.from({ length: p ? choicesOf(p) : 5 }, (_, k) => k + 1).map((n) => (
                     <button
