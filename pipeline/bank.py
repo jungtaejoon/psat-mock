@@ -177,8 +177,13 @@ def cmd_prep(a) -> None:
     sup = collections.Counter(s)
     for k in range(1, a.n + 1):
         # 수요 비중 대비 공급이 가장 모자란 단원 (공급/수요 비율이 낮은 순)
-        unit = min(d, key=lambda x: (sup[x] + 1) / d[x])
-        cand = [(p, b) for p, b in bps.items() if p in tracks and any(sl.get(unit) for sl in b["slots"])]
+        units = [x for x in d if not a.choices or any(tracks[p]["choices"] == a.choices and any(sl.get(x) for sl in b["slots"])
+                                                         for p, b in bps.items() if p in tracks)]
+        unit = min(units, key=lambda x: (sup[x] + 1) / d[x])
+        cand = [(p, b) for p, b in bps.items() if p in tracks and any(sl.get(unit) for sl in b["slots"])
+                and (not a.choices or tracks[p]["choices"] == a.choices)]
+        if not cand:
+            continue
         paper, b = random.choices(cand, weights=[sum(sl.get(unit, 0) for sl in b["slots"]) for _, b in cand])[0]
         t = tracks[paper]
         slot = max(range(len(b["slots"])), key=lambda i: b["slots"][i].get(unit, 0)) + 1
@@ -262,6 +267,7 @@ def main() -> None:
     sp.add_parser("build")
     sp.add_parser("status")
     p = sp.add_parser("prep"); p.add_argument("family"); p.add_argument("dir"); p.add_argument("--n", type=int, default=25)
+    p.add_argument("--choices", type=int, default=0, help="이 선택지 수의 트랙 형식으로만 (4지·5지 은행이 따로 차도록)")
     for c in ("draft", "accept"):
         p = sp.add_parser(c); p.add_argument("family"); p.add_argument("dir")
     a = ap.parse_args()
