@@ -49,6 +49,8 @@ export interface Question {
   orig?: number;
   /** AI 모의고사 문항: 기출의 몇 번 자리(칸)를 본떴는지, 평가가 나빠 빠졌는지(날짜) */
   slot?: number;
+  /** AI 문제 은행 문항의 단원 id (과목 계열 단원 목록, data/bank) */
+  unit?: string;
   retired?: string;
   /** 선택지 ①~⑤ 의 클릭 영역 (r: regions 의 몇 번째 영역인지, 좌표는 PDF 페이지 기준). 못 찾은 문항은 없음 */
   choices?: ChoiceBox[];

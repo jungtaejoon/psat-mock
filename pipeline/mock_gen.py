@@ -563,18 +563,26 @@ def submit(limit: int | None = None) -> None:
 
 def index() -> None:
     st, cf = state(), config()
+    from bank_families import family_of  # 문제 은행: 같은 계열 AI 문항 전체가 이 트랙의 후보
     out = []
     total = 0
+    pool: collections.Counter = collections.Counter()
+    for f in (DATA / "papers").glob("ai-*.json"):
+        p = json.loads(f.read_text())
+        pool[(family_of(p["subject"]), p.get("choices"))] += sum(1 for q in p["questions"] if not q.get("retired") and q.get("unit"))
     for t in tracks():
         f = DATA / "papers" / f"{t['paper']}.json"
-        if not f.exists():
+        fam = family_of(t["subject"])
+        bp = (DATA / "bank" / f"{t['paper']}.json").exists()
+        fp = pool[(fam, t["choices"])]
+        if not f.exists() and not (bp and fp):
             continue
-        have = active_by_slot(json.loads(f.read_text()))
+        have = active_by_slot(json.loads(f.read_text())) if f.exists() else {}
         filled = sum(1 for s in range(1, t["slots"] + 1) if have.get(s))
         n = sum(len(v) for v in have.values())
         total += n
         out.append(dict(exam=t["exam"], group=t["group"], subject=t["subject"], paper=t["paper"], slots=t["slots"],
-                        choices=t["choices"], filled=filled, active=n))
+                        choices=t["choices"], filled=filled, active=n, fam=fam, pool=fp if bp else 0))
     MOCK_INDEX.parent.mkdir(parents=True, exist_ok=True)
     MOCK_INDEX.write_text(json.dumps(dict(
         month=month_key(), limitUsd=cf["monthly_usd"], spentUsd=round(spent(st), 2),
