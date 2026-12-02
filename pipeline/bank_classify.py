@@ -106,6 +106,8 @@ def cmd_prep(a) -> None:
 def cmd_save(a) -> None:
     new = json.loads(Path(a.json).read_text())
     u = load_units(a.family)
+    if new.get("units") and u["units"] and [x["id"] for x in new["units"]] != [x["id"] for x in u["units"]]:
+        sys.exit(f"{a.family}: 이미 다른 단원 목록이 저장돼 있음 — 같은 목록을 쓰거나 units 를 빼고 저장 (목록을 바꾸려면 운영자에게)")
     if new.get("units") and not u["units"]:
         ids = [x["id"] for x in new["units"]]
         assert len(ids) == len(set(ids)), "단원 id 중복"
