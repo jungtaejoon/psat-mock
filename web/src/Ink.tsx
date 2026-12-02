@@ -259,6 +259,7 @@ export function InkSurface({ ink, children }: { ink: Ink; children: React.ReactN
     const el = wrap.current!;
     let active: { id: number; pen: boolean; tool: Tool; x0: number; y0: number; moved: boolean; erased: Stroke[] | null } | null = null;
     let suppressUntil = 0;
+    let lastType = "";
     let synthetic = false;
 
     const pos = (e: PointerEvent) => {
@@ -340,7 +341,8 @@ export function InkSurface({ ink, children }: { ink: Ink; children: React.ReactN
       active = null;
       const s = live.current;
       live.current = null;
-      suppressUntil = performance.now() + 500;
+      suppressUntil = performance.now() + 400;
+      lastType = e.pointerType;
       if (a.tool === "eraser") {
         erasing.current = null;
         if (a.erased) inkRef.current.commit(a.erased);
@@ -364,7 +366,9 @@ export function InkSurface({ ink, children }: { ink: Ink; children: React.ReactN
     };
     // 펜으로 그린 뒤 브라우저가 따로 만들어 내는 클릭은 막는다 (선 긋다가 보기가 골라지지 않게)
     const click = (e: MouseEvent) => {
-      if (!synthetic && performance.now() < suppressUntil) {
+      // 같은 종류의 포인터가 만든 클릭만 막는다 (펜으로 그린 직후 손가락·마우스로 보기를 누르는 건 그대로)
+      const type = (e as PointerEvent).pointerType;
+      if (!synthetic && performance.now() < suppressUntil && (!type || type === lastType)) {
         e.preventDefault();
         e.stopPropagation();
       }
