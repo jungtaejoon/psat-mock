@@ -170,6 +170,7 @@ export default function Result({ id }: { id: string }) {
                 <div className="result-detail">
                   <QuestionImage
                     item={r.ref}
+                    ink
                     choice={{ selected: r.mine, correct: r.q.answer }}
                   />
                   <ExplanationPanel item={r.ref} answer={r.q.answer} />

@@ -262,6 +262,7 @@ export default function Exam({ id }: { id: string }) {
             <QuestionImage
               key={`${item.paperId}-${item.no}`}
               item={item}
+              ink
               choice={{
                 selected: chosen,
                 onChoose: choose,

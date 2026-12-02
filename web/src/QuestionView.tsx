@@ -4,6 +4,7 @@ import { renderRegion } from "./pdf";
 import { canViewExplanation } from "./monetization";
 import { TextQuestion } from "./TextQuestion";
 import { useViewMode } from "./viewMode";
+import { InkBar, InkSurface, useInk } from "./Ink";
 import type {
   ChoiceBox,
   Explanation,
@@ -159,10 +160,13 @@ export function QuestionImage({
   item,
   choice,
   onChoicesKnown,
+  ink: withInk,
 }: {
   item: ItemRef;
   choice?: ChoiceState;
   onChoicesKnown?: (has: boolean) => void;
+  /** 문항 위에 펜으로 필기할 수 있게 한다 */
+  ink?: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
@@ -180,6 +184,8 @@ export function QuestionImage({
   }, [item.paperId, item.no]);
 
   const asText = !!(data?.text && (mode === "text" || data.paper.ai));
+  // 원본 PDF 와 텍스트는 글자 위치가 달라 필기를 따로 둔다
+  const ink = useInk(`${item.paperId}#${item.no}:${asText ? "text" : "pdf"}`);
   useEffect(() => {
     // 보기를 문제 위에서 직접 고를 수 있는지 (없으면 화면 아래 번호 버튼을 쓴다)
     if (data) onChoicesKnown?.(asText || !!data.q.choices);
@@ -200,60 +206,72 @@ export function QuestionImage({
     <div className="qimg" ref={box}>
       {error && <div className="render-error">{error}</div>}
       {!data && !error && <div className="skeleton" />}
-      {data?.text && !data.paper.ai && (
-        <div className="view-toggle" role="group" aria-label="문제 보기 방식">
-          <button type="button" aria-pressed={mode === "pdf"} onClick={() => setMode("pdf")}>
-            원본 PDF
-          </button>
-          <button type="button" aria-pressed={mode === "text"} onClick={() => setMode("text")}>
-            텍스트
-          </button>
-        </div>
-      )}
-      {data && asText && <TextQuestion item={data.text!} no={data.q.orig ?? data.q.slot ?? data.q.no} choice={choice} />}
-      {data && !asText && width > 0 && (
-        <>
-          {data.q.shared && (
-            <div className="shared">
-              {data.q.shared.regions.map((r, i) => (
-                <RegionCanvas
-                  key={`s${i}`}
-                  url={url}
-                  region={r}
-                  width={
-                    width * Math.min(1, (r.x1 - r.x0) / (data.paper.width / 2))
-                  }
-                />
-              ))}
+      {data && (withInk || (data.text && !data.paper.ai)) && (
+        <div className="q-tools">
+          {withInk && <InkBar ink={ink} />}
+          {data.text && !data.paper.ai && (
+            <div className="view-toggle" role="group" aria-label="문제 보기 방식">
+              <button type="button" aria-pressed={mode === "pdf"} onClick={() => setMode("pdf")}>
+                원본 PDF
+              </button>
+              <button type="button" aria-pressed={mode === "text"} onClick={() => setMode("text")}>
+                텍스트
+              </button>
             </div>
           )}
-          <div
-            className={`q-regions ${choice?.onChoose && !choice.correct ? "pickable" : ""}`}
-            role={choice?.onChoose ? "radiogroup" : undefined}
-            aria-label={choice?.onChoose ? "답 선택" : undefined}
-          >
-            {data.q.regions.map((r, i) => (
-              <RegionCanvas
-                key={i}
-                url={url}
-                region={r}
-                width={
-                  width * Math.min(1, (r.x1 - r.x0) / (data.paper.width / 2))
-                }
-              >
-                {choice && data.q.choices && (
-                  <ChoiceLayer
-                    boxes={data.q.choices}
-                    region={r}
-                    ri={i}
-                    state={choice}
-                  />
-                )}
-              </RegionCanvas>
-            ))}
-          </div>
-        </>
+        </div>
       )}
+      {(() => {
+        const content = (
+          <>
+            {data && asText && <TextQuestion item={data.text!} no={data.q.orig ?? data.q.slot ?? data.q.no} choice={choice} />}
+            {data && !asText && width > 0 && (
+              <>
+                {data.q.shared && (
+                  <div className="shared">
+                    {data.q.shared.regions.map((r, i) => (
+                      <RegionCanvas
+                        key={`s${i}`}
+                        url={url}
+                        region={r}
+                        width={
+                          width * Math.min(1, (r.x1 - r.x0) / (data.paper.width / 2))
+                        }
+                      />
+                    ))}
+                  </div>
+                )}
+                <div
+                  className={`q-regions ${choice?.onChoose && !choice.correct ? "pickable" : ""}`}
+                  role={choice?.onChoose ? "radiogroup" : undefined}
+                  aria-label={choice?.onChoose ? "답 선택" : undefined}
+                >
+                  {data.q.regions.map((r, i) => (
+                    <RegionCanvas
+                      key={i}
+                      url={url}
+                      region={r}
+                      width={
+                        width * Math.min(1, (r.x1 - r.x0) / (data.paper.width / 2))
+                      }
+                    >
+                      {choice && data.q.choices && (
+                        <ChoiceLayer
+                          boxes={data.q.choices}
+                          region={r}
+                          ri={i}
+                          state={choice}
+                        />
+                      )}
+                    </RegionCanvas>
+                  ))}
+                </div>
+              </>
+            )}
+          </>
+        );
+        return withInk && data ? <InkSurface ink={ink}>{content}</InkSurface> : content;
+      })()}
     </div>
   );
 }

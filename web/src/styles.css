@@ -1753,3 +1753,113 @@ button.tq-choice:focus-visible {
 .ai-note { margin-top: 14px; font-size: 12px; }
 .ai-fb { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 14px; font-size: 13px; }
 .ai-tag { padding: 2px 8px; border-radius: 6px; background: var(--brand-soft); color: var(--brand); font-weight: 800; font-size: 11px; }
+
+/* 문항 위 필기 */
+.q-tools {
+  width: 100%;
+  max-width: 640px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.q-tools .view-toggle {
+  margin-left: auto;
+}
+.ink-open {
+  font: inherit;
+  font-size: 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  padding: 3px 12px;
+  cursor: pointer;
+}
+.ink-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  padding: 3px 6px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.ink-bar button {
+  font: inherit;
+  border: 1px solid transparent;
+  background: none;
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 3px 9px;
+  min-height: 30px;
+  cursor: pointer;
+}
+.ink-bar button[aria-pressed="true"] {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+}
+.ink-bar button:disabled {
+  color: var(--muted);
+  opacity: 0.5;
+  cursor: default;
+}
+.ink-bar .ink-pen {
+  width: 30px;
+  padding: 0;
+  position: relative;
+}
+.ink-bar .ink-pen::after {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+.ink-bar .ink-r::after {
+  background: #e03131;
+}
+.ink-bar .ink-b::after {
+  background: #1c7ed6;
+}
+.ink-bar .ink-hl {
+  background: linear-gradient(transparent 60%, rgba(255, 200, 0, 0.35) 60%, rgba(255, 200, 0, 0.35) 85%, transparent 85%);
+}
+.ink-bar .ink-undo {
+  font-size: 17px;
+  line-height: 1;
+}
+.ink-touch {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  padding: 0 6px;
+  cursor: pointer;
+}
+.ink-bar .ink-close {
+  color: var(--muted);
+  font-size: 16px;
+  padding: 0 8px;
+}
+.ink-wrap {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.ink-wrap.drawing {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ink-canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
