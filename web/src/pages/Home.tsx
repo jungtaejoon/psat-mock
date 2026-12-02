@@ -626,7 +626,7 @@ export default function ExamHome({ exam }: { exam: ExamDef }) {
                   {total.toLocaleString()}문항
                   {explained > 0 &&
                     explained < total &&
-                    ` · 해설 ${Math.round((explained / total) * 100)}%`}
+                    ` · 해설 ${Math.max(1, Math.floor((explained / total) * 100))}%`}
                 </strong>
               </>
             )}

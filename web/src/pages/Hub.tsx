@@ -44,7 +44,7 @@ function ExamCard({ exam, stat }: { exam: ExamDef; stat?: Stat }) {
             {stat.text >= stat.questions * 0.5 && <span className="tag">텍스트</span>}
             {stat.explained > 0 && (
               <span className="tag ok">
-                해설{stat.explained >= stat.questions ? "" : ` ${Math.round((stat.explained / stat.questions) * 100)}%`}
+                해설{stat.explained >= stat.questions ? "" : ` ${Math.max(1, Math.floor((stat.explained / stat.questions) * 100))}%`}
               </span>
             )}
           </span>
