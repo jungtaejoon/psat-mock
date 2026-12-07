@@ -1,3 +1,4 @@
+import { setTrackExam } from "../track";
 import { useEffect, useMemo, useState } from "react";
 import { CIRCLED, answerLabel, loadPaper } from "../data";
 import { choicesOf, groupOf } from "../exams";
@@ -17,6 +18,7 @@ function fmtMin(sec: number) {
 
 export default function Result({ id }: { id: string }) {
   const s = getSession(id);
+  useEffect(() => setTrackExam(s?.exam), [s?.exam]);
   const [papers, setPapers] = useState<Map<string, Paper> | null>(null);
   const [onlyWrong, setOnlyWrong] = useState(false);
   const [open, setOpen] = useState<number | null>(null);

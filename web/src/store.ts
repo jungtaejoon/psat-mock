@@ -1,4 +1,5 @@
 import type { ItemRef, Session } from "./types";
+import { track } from "./track";
 
 // 지금은 브라우저 저장소에만 기록한다. 회원제/유료화 전환 시 이 모듈만 서버 API 로 바꾸면 된다.
 const KEY = "psat.sessions.v1";
@@ -45,6 +46,18 @@ export function newSession(init: Pick<Session, "title" | "mode" | "items" | "tim
     elapsedSec: 0,
   };
   saveSession(s);
+  // 풀이 시작: 모드와 어떤 묶음인지 (기출 한 회, 섞어 풀기, AI 모의고사, 오답·체크 다시 풀기)
+  const kind = init.items[0]?.paperId.startsWith("ai-")
+    ? "ai"
+    : /섞어/.test(init.title)
+      ? "mix"
+      : /오답/.test(init.title)
+        ? "wrong"
+        : /체크한/.test(init.title)
+          ? "marked"
+          : "past";
+  if (init.exam) track("start", `${init.mode}:${kind}`, init.exam);
+  else track("start", `${init.mode}:${kind}`);
   return s;
 }
 
@@ -105,5 +118,6 @@ export function toggleMark(r: ItemRef): boolean {
   const list = readMarks();
   const on = !list.some((m) => mkey(m) === k);
   writeMarks(on ? [{ paperId: r.paperId, no: r.no, at: Date.now() }, ...list] : list.filter((m) => mkey(m) !== k));
+  if (on) track("mark");
   return on;
 }

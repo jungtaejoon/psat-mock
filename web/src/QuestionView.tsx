@@ -5,6 +5,7 @@ import { canViewExplanation } from "./monetization";
 import { TextQuestion } from "./TextQuestion";
 import { useViewMode } from "./viewMode";
 import { InkBar, InkSurface, useInk } from "./Ink";
+import { track } from "./track";
 import type {
   ChoiceBox,
   Explanation,
@@ -328,7 +329,10 @@ export function ExplanationPanel({
     <div className="expl">
       <button
         className="btn ghost"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => {
+          if (!open) track("expl");
+          setOpen((v) => !v);
+        }}
         aria-expanded={open}
       >
         {open ? "해설 닫기" : "해설 보기"}

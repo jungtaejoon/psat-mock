@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { trackOnce } from "./track";
 
 /*
  * 문항 위 필기 (펜 태블릿용)
@@ -361,7 +362,10 @@ export function InkSurface({ ink, children }: { ink: Ink; children: React.ReactN
         }
         return;
       }
-      if (s && s.p.length) inkRef.current.commit([...inkRef.current.get(), s]);
+      if (s && s.p.length) {
+        inkRef.current.commit([...inkRef.current.get(), s]);
+        trackOnce(`ink:${inkRef.current.key}`, "ink", e.pointerType === "pen" || e.pointerType === "touch" ? e.pointerType : "mouse");
+      }
       else redraw();
     };
     // 펜으로 그린 뒤 브라우저가 따로 만들어 내는 클릭은 막는다 (선 긋다가 보기가 골라지지 않게)

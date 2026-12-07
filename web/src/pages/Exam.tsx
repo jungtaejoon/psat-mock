@@ -4,6 +4,7 @@ import { choicesOf, groupOf } from "../exams";
 import { prefetchPdf } from "../pdf";
 import { getSession, markedItems, saveSession, toggleMark } from "../store";
 import { navigate } from "../router";
+import { setTrackExam, track } from "../track";
 import { ExplanationPanel, QuestionImage } from "../QuestionView";
 import Talk from "../talk/Talk";
 import AiFeedback, { isAiItem } from "../talk/AiFeedback";
@@ -24,6 +25,7 @@ export default function Exam({ id }: { id: string }) {
   const tick = useRef<number>(0);
   const qArea = useRef<HTMLElement>(null);
 
+  useEffect(() => setTrackExam(s?.exam), [s?.exam]);
   useEffect(() => {
     if (!s) return;
     if (s.finishedAt) navigate(`/result/${s.id}`);
@@ -57,6 +59,7 @@ export default function Exam({ id }: { id: string }) {
       )
         return;
       update((x) => ({ ...x, finishedAt: Date.now() }));
+      track("finish", s.mode, s.exam ?? "");
       navigate(`/result/${s.id}`);
     },
     [s, update],

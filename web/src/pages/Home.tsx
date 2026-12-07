@@ -1,4 +1,5 @@
 /** 시험 하나의 첫 화면: 연도별 기출 / 기출 섞어 풀기 / AI 모의고사 / 기록·오답노트 / 수험생 이야기 */
+import { setTrackExam } from "../track";
 import { useEffect, useMemo, useState } from "react";
 import Talk, { useTalkVisible } from "../talk/Talk";
 import AiMockTab from "./AiMockTab";
@@ -592,6 +593,7 @@ export default function ExamHome({ exam }: { exam: ExamDef }) {
   const [all, setAll] = useState<PaperMeta[] | null>(null);
   const [tab, setTab] = useState<Tab>("year");
   const [mode, setMode] = useState<Mode>("exam");
+  useEffect(() => setTrackExam(exam.id), [exam.id]);
   useEffect(() => {
     loadIndex().then(setAll);
   }, []);

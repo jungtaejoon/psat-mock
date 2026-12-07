@@ -6,6 +6,7 @@
  * 로그인 없이: 반응·댓글 모두 기기 id(브라우저에 저장한 무작위 uuid)와 닉네임으로. 본인 글 삭제도 기기 id 로.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { track } from "../track";
 
 // 공개용(publishable) 키: 브라우저에 그대로 노출되는 값이라 비밀이 아니다. 권한은 DB 의 RLS 로 막는다
 const URL = "https://hzyvylezebigwugffxii.supabase.co";
@@ -76,6 +77,7 @@ export async function toggleRaw(target: string, kind: string): Promise<boolean> 
   const sb = await client();
   const { data, error } = await sb.rpc("toggle_reaction", { p_target: target, p_kind: kind, p_device: deviceId() });
   if (error) throw error;
+  if (data) track("rate", kind.replace(/[^a-z0-9_]/g, "").slice(0, 20));
   return !!data;
 }
 
@@ -83,6 +85,7 @@ export async function toggleReaction(target: string, kind: Mood): Promise<boolea
   const sb = await client();
   const { data, error } = await sb.rpc("toggle_reaction", { p_target: target, p_kind: kind, p_device: deviceId() });
   if (error) throw error;
+  if (data) track("react", kind);
   return !!data;
 }
 
@@ -103,6 +106,7 @@ export async function addComment(target: string, body: string, mood: Mood | null
     p_device: deviceId(),
   });
   if (error) throw error;
+  track("talk", target.split(":")[0]);
   return (data as Comment[])[0];
 }
 
