@@ -1926,3 +1926,5 @@ button.tq-choice:focus-visible {
 .hub-support .coffee.hero { margin: 18px 0 0; background: color-mix(in srgb, #ffdd00 12%, var(--surface)); border-color: color-mix(in srgb, #d9a400 45%, var(--line)); }
 .coffee.hero .go { margin-left: auto; flex: none; padding: 7px 12px; border-radius: 999px; background: #ffdd00; color: #1b1600; font-size: 13px; font-weight: 800; }
 @media (max-width: 560px) { .coffee.hero { flex-wrap: wrap; } .coffee.hero .go { margin-left: 36px; } }
+/* 광고가 안 채워지면(심사 전·채울 광고 없음) 자리와 "광고" 표시를 숨긴다 */
+.ad-wrap:has(ins[data-ad-status="unfilled"]) { display: none; }
