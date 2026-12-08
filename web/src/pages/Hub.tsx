@@ -4,7 +4,7 @@ import { loadIndex } from "../data";
 import { listSessions } from "../store";
 import { navigate } from "../router";
 import SlopAd from "../SlopAd";
-import { SupportCoffee } from "../monetization";
+import { AdSlot, SupportCoffee } from "../monetization";
 import { TalkPreview } from "../talk/Feed";
 import { CATEGORIES, EXAMS, examOf, getExam, type ExamDef } from "../exams";
 import type { PaperMeta } from "../types";
@@ -215,6 +215,7 @@ export default function Hub() {
         </div>
 
         {!needle && <TalkPreview limit={3} />}
+        {!needle && <AdSlot slot="hub-talk" />}
 
         {CATEGORIES.map((cat) => {
           const list = sorted(EXAMS.filter((e) => e.category === cat && match(e)));

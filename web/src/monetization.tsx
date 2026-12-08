@@ -21,6 +21,7 @@ const AD_CLIENT = (import.meta.env.VITE_AD_CLIENT as string | undefined) || "ca-
 const SLOTS: Record<string, string> = {
   "home-bottom": "1813044921",
   "result-top": "7425619207",
+  "hub-talk": "1928207951",
 };
 
 /** Buy Me a Coffee 후원 페이지. 비어 있으면 후원 버튼을 그리지 않는다 */
