@@ -1,0 +1,41 @@
+name: 사이트 점검·알림
+
+# 1시간마다: 사이트가 열리는지, 이야기 DB(Supabase)가 답하는지 보고, 새 댓글·신고·🚨 정답 이상해요가 있으면
+# 이슈를 열어 저장소 주인에게 배정한다 (배정되면 GitHub 이 메일을 보냄). 사이트가 안 열리면 "접속 문제" 이슈, 다시 열리면 닫는다.
+# 덤으로 무료 플랜 Supabase 가 1주일 요청이 없어 멈추는 것도 막는다.
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+    inputs:
+      test:
+        description: "알림 메일이 오는지 시험용 이슈를 하나 연다"
+        type: boolean
+        default: false
+
+permissions:
+  issues: write
+  actions: read
+  contents: read
+
+concurrency:
+  group: monitor
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: 점검
+        run: node .github/scripts/monitor.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OWNER: ${{ github.repository_owner }}
+          TEST: ${{ inputs.test }}
