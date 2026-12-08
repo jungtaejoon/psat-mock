@@ -49,7 +49,7 @@ export function useTalkVisible(): [boolean, (v: boolean) => void] {
   return [on, set];
 }
 
-function ago(iso: string): string {
+export function ago(iso: string): string {
   const s = (Date.now() - new Date(iso).getTime()) / 1000;
   if (s < 60) return "방금";
   if (s < 3600) return `${Math.floor(s / 60)}분 전`;

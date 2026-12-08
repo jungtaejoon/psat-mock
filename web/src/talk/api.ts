@@ -163,3 +163,50 @@ export function friendlyError(e: unknown): string {
   if (/두 글자|링크는|같은 글/.test(m)) return m;
   return "잠시 문제가 생겼어요. 다시 시도해 주세요.";
 }
+
+/** 모아 보기용 댓글: 어디에 달렸는지(target) 함께 */
+export interface FeedComment extends Comment {
+  target: string;
+}
+
+/** 최신 댓글. examId 를 주면 그 시험(시험 전체·연도·문항)만. 문항은 문제지 id 로 거른다 */
+export async function recentComments(opts: { examId?: string; papers?: string[]; limit?: number; before?: string } = {}): Promise<FeedComment[]> {
+  const sb = await client();
+  const { data, error } = await sb.rpc("recent_comments", {
+    p_exam: opts.examId ?? null,
+    p_papers: opts.examId ? (opts.papers ?? []) : null,
+    p_device: deviceId(),
+    p_limit: opts.limit ?? 30,
+    p_before: opts.before ?? null,
+  });
+  if (error) throw error;
+  return data as FeedComment[];
+}
+
+/** 최근 반응·댓글이 많은 곳: 대상별로 종류(감정 반응 또는 "comment")마다 개수 */
+export interface HotTarget {
+  target: string;
+  counts: Record<string, number>;
+  total: number;
+}
+let hotP: Promise<HotTarget[]> | null = null;
+export function hotTargets(days = 30): Promise<HotTarget[]> {
+  hotP ??= client()
+    .then((sb) => sb.rpc("hot_targets", { p_days: days, p_limit: 200 }))
+    .then(({ data, error }) => {
+      if (error) throw error;
+      const m = new Map<string, HotTarget>();
+      for (const r of data as { target: string; kind: string; n: number }[]) {
+        const t = m.get(r.target) ?? { target: r.target, counts: {}, total: 0 };
+        t.counts[r.kind] = Number(r.n);
+        t.total += Number(r.n);
+        m.set(r.target, t);
+      }
+      return [...m.values()].sort((a, b) => b.total - a.total);
+    })
+    .catch((e) => {
+      hotP = null;
+      throw e;
+    });
+  return hotP;
+}

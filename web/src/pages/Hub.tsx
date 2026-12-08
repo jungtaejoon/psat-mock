@@ -4,6 +4,7 @@ import { loadIndex } from "../data";
 import { listSessions } from "../store";
 import { navigate } from "../router";
 import SlopAd from "../SlopAd";
+import { TalkPreview } from "../talk/Feed";
 import { CATEGORIES, EXAMS, examOf, getExam, type ExamDef } from "../exams";
 import type { PaperMeta } from "../types";
 
@@ -208,6 +209,8 @@ export default function Hub() {
         <div className="ad-inline">
           <SlopAd />
         </div>
+
+        {!needle && <TalkPreview limit={3} />}
 
         {CATEGORIES.map((cat) => {
           const list = sorted(EXAMS.filter((e) => e.category === cat && match(e)));

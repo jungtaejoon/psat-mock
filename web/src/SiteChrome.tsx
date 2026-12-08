@@ -39,6 +39,9 @@ export function SiteHeader() {
               {c}
             </button>
           ))}
+          <a className="nav-talk" href="#/talk">
+            💬 이야기
+          </a>
         </nav>
       </div>
     </header>

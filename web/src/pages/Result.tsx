@@ -5,11 +5,31 @@ import { choicesOf, groupOf } from "../exams";
 import { getSession, markedItems, newSession, toggleMark } from "../store";
 import { navigate } from "../router";
 import { ExplanationPanel, QuestionImage } from "../QuestionView";
-import Talk from "../talk/Talk";
+import Talk, { useTalkVisible } from "../talk/Talk";
 import AiFeedback, { isAiItem } from "../talk/AiFeedback";
+import { HotQuestions } from "../talk/Feed";
 import { AdSlot } from "../monetization";
 import SlopAd from "../SlopAd";
 import type { Paper } from "../types";
+
+/** 채점이 끝난 뒤: 이 시험지 문항 중 다른 수험생 반응이 모인 곳 (이야기를 숨겼으면 안 보임) */
+function ResultTalk({ paperIds }: { paperIds: string[] }) {
+  const [visible] = useTalkVisible();
+  if (!visible || paperIds.every(isAiItem)) return null;
+  return (
+    <HotQuestions
+      className="talk hot result-talk"
+      papers={paperIds}
+      limit={5}
+      title="💬 이 시험지에서 다른 수험생들이 반응한 문항"
+      footer={
+        <a className="link-btn" href="#/talk">
+          수험생 이야기 모두 보기 →
+        </a>
+      }
+    />
+  );
+}
 
 function fmtMin(sec: number) {
   const m = Math.floor(sec / 60);
@@ -122,6 +142,8 @@ export default function Result({ id }: { id: string }) {
 
       <SlopAd />
       <AdSlot slot="result-top" />
+
+      <ResultTalk paperIds={[...new Set(s.items.map((r) => r.paperId))]} />
 
       <div className="row between list-head">
         <strong>문항별 결과</strong>

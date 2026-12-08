@@ -4,6 +4,7 @@ import ExamHome from "./pages/Home";
 import Exam from "./pages/Exam";
 import Result from "./pages/Result";
 import StartPaper from "./StartPaper";
+import TalkPage from "./talk/Feed";
 import { getExam } from "./exams";
 import { SiteFooter, SiteHeader } from "./SiteChrome";
 
@@ -24,6 +25,8 @@ export default function App() {
         <Exam key={id} id={id} />
       ) : page === "result" && id ? (
         <Result key={id} id={id} />
+      ) : page === "talk" ? (
+        <TalkPage key={id ?? "all"} examId={id && getExam(id) ? id : undefined} />
       ) : exam ? (
         <ExamHome key={exam.id} exam={exam} />
       ) : (

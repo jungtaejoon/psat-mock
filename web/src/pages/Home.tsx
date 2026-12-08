@@ -2,6 +2,7 @@
 import { setTrackExam } from "../track";
 import { useEffect, useMemo, useState } from "react";
 import Talk, { useTalkVisible } from "../talk/Talk";
+import { FeedList, HotQuestions } from "../talk/Feed";
 import AiMockTab from "./AiMockTab";
 import { countComments, yearTarget } from "../talk/api";
 import { loadIndex, loadPaper } from "../data";
@@ -681,7 +682,17 @@ export default function ExamHome({ exam }: { exam: ExamDef }) {
                   <HistoryTab exam={exam} papers={papers} />
                 )}
                 {tab === "talk" && (
-                  <Talk key={exam.id} target={`x:${exam.id}`} title={`${exam.name} 수험생 이야기`} big />
+                  <>
+                    <Talk key={exam.id} target={`x:${exam.id}`} title={`${exam.name} 수험생 이야기`} big />
+                    <HotQuestions examId={exam.id} limit={5} title="최근 반응 많은 문항" />
+                    <div className="talk-head" style={{ marginTop: 18 }}>
+                      <h3>연도·문항에 남긴 이야기</h3>
+                      <a className="link-btn" href={`#/talk/${exam.id}`}>
+                        모두 보기 →
+                      </a>
+                    </div>
+                    <FeedList examId={exam.id} limit={5} compact />
+                  </>
                 )}
               </section>
             )}
