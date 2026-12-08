@@ -24,7 +24,7 @@ const SLOTS: Record<string, string> = {
 };
 
 /** Buy Me a Coffee 후원 페이지. 비어 있으면 후원 버튼을 그리지 않는다 */
-export const BMC_URL = "";
+export const BMC_URL = "https://buymeacoffee.com/okeydokey";
 
 export function AdSlot({ slot }: { slot: string }) {
   const ref = useRef<HTMLModElement>(null);
