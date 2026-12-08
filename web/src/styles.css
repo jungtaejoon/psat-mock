@@ -1923,3 +1923,6 @@ button.tq-choice:focus-visible {
 .coffee.compact { display: inline-flex; margin: 0; padding: 7px 12px; }
 .coffee.compact b { font-size: 13px; font-weight: 700; }
 .foot-support { max-width: 1260px; margin: 0 auto; padding: 0 16px 8px; }
+.hub-support .coffee.hero { margin: 18px 0 0; background: color-mix(in srgb, #ffdd00 12%, var(--surface)); border-color: color-mix(in srgb, #d9a400 45%, var(--line)); }
+.coffee.hero .go { margin-left: auto; flex: none; padding: 7px 12px; border-radius: 999px; background: #ffdd00; color: #1b1600; font-size: 13px; font-weight: 800; }
+@media (max-width: 560px) { .coffee.hero { flex-wrap: wrap; } .coffee.hero .go { margin-left: 36px; } }

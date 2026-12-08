@@ -55,15 +55,26 @@ export function AdSlot({ slot }: { slot: string }) {
   );
 }
 
-/** 후원 버튼: 시험을 다 푼 뒤(결과 화면)와 바닥글에만. 작게, 눌러야만 이동 */
-export function SupportCoffee({ compact = false }: { compact?: boolean }) {
+/** 후원 버튼: 첫 화면 위쪽, 시험을 다 푼 뒤(결과 화면), 바닥글. 시험 푸는 화면에는 없다 */
+export function SupportCoffee({ compact = false, variant }: { compact?: boolean; variant?: "hero" }) {
   if (!BMC_URL) return null;
+  if (variant === "hero")
+    return (
+      <a className="coffee hero" href={BMC_URL} target="_blank" rel="noopener">
+        <span className="cup" aria-hidden="true">☕</span>
+        <span>
+          <b>모든 기출·해설은 무료예요. 도움이 됐다면 커피 한 잔으로 응원해 주세요</b>
+          <small>후원은 해설·기출을 늘리고 서버를 유지하는 데 써요</small>
+        </span>
+        <span className="go">후원하기 →</span>
+      </a>
+    );
   return (
     <a className={`coffee ${compact ? "compact" : ""}`} href={BMC_URL} target="_blank" rel="noopener">
       <span className="cup" aria-hidden="true">☕</span>
       <span>
         <b>올테스트가 도움이 됐다면 커피 한 잔 후원하기</b>
-        {!compact && <small>광고를 줄이고 해설·기출을 계속 늘리는 데 써요. Buy Me a Coffee로 이동해요.</small>}
+        {!compact && <small>해설·기출을 늘리고 서버를 유지하는 데 써요. Buy Me a Coffee로 이동해요.</small>}
       </span>
     </a>
   );

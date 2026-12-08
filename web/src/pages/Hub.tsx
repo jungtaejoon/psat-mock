@@ -4,6 +4,7 @@ import { loadIndex } from "../data";
 import { listSessions } from "../store";
 import { navigate } from "../router";
 import SlopAd from "../SlopAd";
+import { SupportCoffee } from "../monetization";
 import { TalkPreview } from "../talk/Feed";
 import { CATEGORIES, EXAMS, examOf, getExam, type ExamDef } from "../exams";
 import type { PaperMeta } from "../types";
@@ -177,6 +178,9 @@ export default function Hub() {
               </div>
             </dl>
           )}
+          <div className="hub-support">
+            <SupportCoffee variant="hero" />
+          </div>
         </header>
 
         {recent.length > 0 && (
