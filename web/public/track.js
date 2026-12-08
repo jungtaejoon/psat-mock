@@ -1,5 +1,5 @@
 /* 방문 수 세기: 어떤 화면을 봤는지, 처음에 어디서 왔는지, 어떤 기능을 썼는지를 날짜별 횟수로만 Slop 서버에 세요.
-   IP·쿠키·기기 id·풀이 기록 같은 방문자 정보는 보내지 않아요. 검색 로봇은 세지 않아요.
+   IP·쿠키·기기 id·풀이 기록 같은 방문자 정보는 보내지 않아요. 검색 로봇(네이버 Yeti 등)은 세지 않아요.
    주소에 ?notrack=1 을 붙여 한 번 열면 그 브라우저는 더 이상 세지 않아요 (?notrack=0 으로 되돌림). */
 (function () {
   var q = [];
@@ -9,7 +9,7 @@
     if (nt) nt[1] === "1" ? localStorage.setItem("at-notrack", "1") : localStorage.removeItem("at-notrack");
     if (localStorage.getItem("at-notrack")) return;
   } catch (e) {}
-  if (navigator.webdriver || /bot|crawl|spider|slurp|headless|preview|lighthouse/i.test(navigator.userAgent)) return;
+  if (navigator.webdriver || /bot|crawl|spider|slurp|headless|preview|lighthouse|yeti|daumoa|daum\/\d|scrap|python|curl|wget|httpclient|okhttp|java\/|facebookexternalhit|bytespider|ia_archiver/i.test(navigator.userAgent)) return;
   var S = [[/(^|\.)google\./, "google"], [/(^|\.)naver\.(com|me)$/, "naver"], [/(^|\.)daum\.net$|(^|\.)kakao\.com$/, "daum-kakao"],
     [/(^|\.)bing\.com$/, "bing"], [/(^|\.)duckduckgo\.com$/, "duckduckgo"], [/(^|\.)yahoo\./, "yahoo"], [/^t\.co$|(^|\.)x\.com$|(^|\.)twitter\.com$/, "x"],
     [/(^|\.)facebook\.com$/, "facebook"], [/(^|\.)instagram\.com$/, "instagram"], [/(^|\.)threads\.(net|com)$/, "threads"], [/(^|\.)youtube\.com$/, "youtube"],
