@@ -1928,3 +1928,6 @@ button.tq-choice:focus-visible {
 @media (max-width: 560px) { .coffee.hero { flex-wrap: wrap; } .coffee.hero .go { margin-left: 36px; } }
 /* 광고가 안 채워지면(심사 전·채울 광고 없음) 자리와 "광고" 표시를 숨긴다 */
 .ad-wrap:has(ins[data-ad-status="unfilled"]) { display: none; }
+/* 광고가 실제로 채워지기 전(스크립트 차단·로딩 중)에는 "광고" 표시도 빈 여백도 남기지 않는다. 폭은 남겨야 광고 요청이 된다 */
+.ad-wrap:not(:has(ins[data-ad-status="filled"])) { margin: 0; }
+.ad-wrap:not(:has(ins[data-ad-status="filled"])) .ad-label { display: none; }
