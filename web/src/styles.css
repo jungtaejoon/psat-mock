@@ -1907,3 +1907,19 @@ button.tq-choice:focus-visible {
   border-radius: var(--radius); background: var(--surface);
 }
 .talk-preview .talk-empty { margin: 4px 0 0; }
+
+/* 광고·후원 */
+.ad-wrap { margin: 16px auto; text-align: center; }
+.ad-label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+.coffee {
+  display: flex; align-items: center; gap: 12px; margin: 20px 0 8px; padding: 12px 16px;
+  border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface);
+  color: var(--ink); text-decoration: none; text-align: left;
+}
+.coffee:hover { border-color: #d9a400; }
+.coffee .cup { font-size: 24px; }
+.coffee b { display: block; font-size: 14px; }
+.coffee small { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); }
+.coffee.compact { display: inline-flex; margin: 0; padding: 7px 12px; }
+.coffee.compact b { font-size: 13px; font-weight: 700; }
+.foot-support { max-width: 1260px; margin: 0 auto; padding: 0 16px 8px; }

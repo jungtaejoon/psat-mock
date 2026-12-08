@@ -2,6 +2,7 @@
 import { navigate } from "./router";
 import { CATEGORIES, EXAMS } from "./exams";
 
+import { SupportCoffee } from "./monetization";
 const CONTACT = import.meta.env.VITE_CONTACT as string | undefined;
 
 export function Logo() {
@@ -72,6 +73,9 @@ export function SiteFooter({ source }: { source?: string }) {
             ))}
           </ul>
         </nav>
+      </div>
+      <div className="foot-support">
+        <SupportCoffee compact />
       </div>
       <p className="foot-note">
         문제·정답 출처:{" "}

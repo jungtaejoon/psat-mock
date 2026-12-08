@@ -8,7 +8,7 @@ import { ExplanationPanel, QuestionImage } from "../QuestionView";
 import Talk, { useTalkVisible } from "../talk/Talk";
 import AiFeedback, { isAiItem } from "../talk/AiFeedback";
 import { HotQuestions } from "../talk/Feed";
-import { AdSlot } from "../monetization";
+import { AdSlot, SupportCoffee } from "../monetization";
 import SlopAd from "../SlopAd";
 import type { Paper } from "../types";
 
@@ -205,6 +205,7 @@ export default function Result({ id }: { id: string }) {
             </li>
           ))}
       </ul>
+      <SupportCoffee />
     </div>
   );
 }

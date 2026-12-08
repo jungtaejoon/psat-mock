@@ -12,12 +12,25 @@ export function canViewExplanation(_ref: ItemRef): boolean {
   return true;
 }
 
-const AD_CLIENT = import.meta.env.VITE_AD_CLIENT as string | undefined;
+// 애드센스 게시자 ID (공개값: 페이지 소스·ads.txt 에 그대로 보인다). 저장소 변수 AD_CLIENT 로 바꿀 수 있다
+const AD_CLIENT = (import.meta.env.VITE_AD_CLIENT as string | undefined) || "ca-pub-3740206088538888";
+/**
+ * 광고 단위 id (애드센스 → 광고 → 광고 단위별에서 만든 숫자). 비어 있으면 그 자리는 아무것도 그리지 않고 스크립트도 안 불러온다.
+ * 시험 푸는 화면(#/exam)에는 광고 자리를 두지 않는다.
+ */
+const SLOTS: Record<string, string> = {
+  "home-bottom": "",
+  "result-top": "",
+};
+
+/** Buy Me a Coffee 후원 페이지. 비어 있으면 후원 버튼을 그리지 않는다 */
+export const BMC_URL = "";
 
 export function AdSlot({ slot }: { slot: string }) {
   const ref = useRef<HTMLModElement>(null);
+  const id = SLOTS[slot];
   useEffect(() => {
-    if (!AD_CLIENT || !ref.current) return;
+    if (!id || !ref.current) return;
     if (!document.querySelector("script[data-ad]")) {
       const s = document.createElement("script");
       s.async = true;
@@ -32,7 +45,26 @@ export function AdSlot({ slot }: { slot: string }) {
     } catch {
       /* noop */
     }
-  }, []);
-  if (!AD_CLIENT) return null;
-  return <ins ref={ref} className="adsbygoogle ad-slot" data-ad-client={AD_CLIENT} data-ad-slot={slot} data-ad-format="auto" />;
+  }, [id]);
+  if (!id) return null;
+  return (
+    <div className="ad-wrap" aria-label="광고">
+      <span className="ad-label">광고</span>
+      <ins ref={ref} className="adsbygoogle ad-slot" style={{ display: "block" }} data-ad-client={AD_CLIENT} data-ad-slot={id} data-ad-format="auto" data-full-width-responsive="true" />
+    </div>
+  );
+}
+
+/** 후원 버튼: 시험을 다 푼 뒤(결과 화면)와 바닥글에만. 작게, 눌러야만 이동 */
+export function SupportCoffee({ compact = false }: { compact?: boolean }) {
+  if (!BMC_URL) return null;
+  return (
+    <a className={`coffee ${compact ? "compact" : ""}`} href={BMC_URL} target="_blank" rel="noopener">
+      <span className="cup" aria-hidden="true">☕</span>
+      <span>
+        <b>올테스트가 도움이 됐다면 커피 한 잔 후원하기</b>
+        {!compact && <small>광고를 줄이고 해설·기출을 계속 늘리는 데 써요. Buy Me a Coffee로 이동해요.</small>}
+      </span>
+    </a>
+  );
 }
