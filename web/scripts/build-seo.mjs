@@ -242,7 +242,7 @@ function buildExam(exam, list) {
     const tx = fs.existsSync(txPath) ? read(txPath) : {};
     const hasMath = Object.values(tx).some((t) => /\\[([]/.test(t.stem + t.choices.join("")));
     const qs = paper.questions;
-    const url = `${SITE}/${base}/${p.slug}/`;
+    const url = `${SITE}/${base}/${encodeURIComponent(p.slug)}/`;
     const desc = `${p.year}년 ${p.exams.join(", ")} ${exam.name} ${p.subject} 기출 ${qs.length}문항의 공식 정답과 문항별 해설. 빠른 풀이, 선택지별 판단, 시간 단축 팁까지. 실제 시험처럼 타이머·OMR로 바로 풀어 볼 수 있어요.`;
 
     const ansRows = [];
@@ -305,7 +305,7 @@ ${!t && spacedOk(raw) ? `<details><summary>문항 원문 텍스트</summary><pre
       .slice(0, 8)
       .map(
         (o) =>
-          `<a href="/${base}/${o.slug}/">${esc(`${o.year} ${o.label} ${o.subject}`)}</a>`,
+          `<a href="/${base}/${encodeURIComponent(o.slug)}/">${esc(`${o.year} ${o.label} ${o.subject}`)}</a>`,
       )
       .join("");
 
@@ -397,7 +397,7 @@ ${related ? `<section><h2>같이 보면 좋은 기출</h2><div class="grid">${re
             )
             .map(
               (p) =>
-                `<a href="/${base}/${p.slug}/">${y} ${esc(p.label)} ${esc(p.subject)} <small>(${p.count}문항)</small></a>`,
+                `<a href="/${base}/${encodeURIComponent(p.slug)}/">${y} ${esc(p.label)} ${esc(p.subject)} <small>(${p.count}문항)</small></a>`,
             )
             .join("");
           return `<h3>${y}년</h3><div class="grid">${links}</div>`;
@@ -423,7 +423,7 @@ ${related ? `<section><h2>같이 보면 좋은 기출</h2><div class="grid">${re
     const d = `${exam.name} ${sb} 기출문제 ${mine.length}회분 ${n.toLocaleString()}문항을 연도별로 모았습니다. 공식 정답과 문항별 해설을 보고, 실제 시험처럼 타이머·OMR 로 풀어 보세요.`;
     const rows = [...mine]
       .sort((x, y) => y.year - x.year || x.slug.localeCompare(y.slug))
-      .map((p) => `<a href="/${base}/${p.slug}/">${p.year}년 ${esc(p.label)} ${esc(sb)} <small>(${p.count}문항)</small></a>`)
+      .map((p) => `<a href="/${base}/${encodeURIComponent(p.slug)}/">${p.year}년 ${esc(p.label)} ${esc(sb)} <small>(${p.count}문항)</small></a>`)
       .join("");
     const dir = path.join(DIST, base, "s", slugPart(slugs.subjects, sb));
     fs.mkdirSync(dir, { recursive: true });
@@ -489,7 +489,7 @@ ${hubSections}`,
   urls.push({ loc: `${SITE}/${base}/`, pri: "0.9", freq: "weekly" });
   urls.push(
     ...papers.map((p) => ({
-      loc: `${SITE}/${base}/${p.slug}/`,
+      loc: `${SITE}/${base}/${encodeURIComponent(p.slug)}/`,
       pri: p.year >= maxY - 2 ? "0.8" : "0.6",
       freq: "monthly",
     })),
@@ -497,10 +497,10 @@ ${hubSections}`,
   recentLinks.push(
     ...papers
       .filter((p) => p.year >= maxY - 1)
-      .map((p) => `<li><a href="/${base}/${p.slug}/">${esc(p.title)}</a></li>`),
+      .map((p) => `<li><a href="/${base}/${encodeURIComponent(p.slug)}/">${esc(p.title)}</a></li>`),
   );
   examSummaries.push({ exam, base, papers: papers.length, total, minY, maxY, subjects: subjOrder.slice(0, 8) });
-  rssItems.push(...papers.filter((p) => p.year >= maxY - 1).map((p) => ({ title: p.title, link: `${SITE}/${base}/${p.slug}/`, desc: `${p.title} — 공식 정답과 문항별 해설, 실제 시험처럼 풀기` })));
+  rssItems.push(...papers.filter((p) => p.year >= maxY - 1).map((p) => ({ title: p.title, link: `${SITE}/${base}/${encodeURIComponent(p.slug)}/`, desc: `${p.title} — 공식 정답과 문항별 해설, 실제 시험처럼 풀기` })));
   return { papers: papers.length, total, minY, maxY };
 }
 
