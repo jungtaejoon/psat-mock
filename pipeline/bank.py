@@ -193,7 +193,7 @@ def cmd_prep(a) -> None:
         have = [q for p in bank_papers(fam) for q in p["questions"] if q.get("unit") == unit and not q.get("retired")]
         lines += [f"## {k}. 단원 {unit} {names.get(unit, '')} — {EXAM_NAME(t)} 형식, 선택지 {t['choices']}개, 정답을 {ans}번에",
                   "[같은 단원 기출 — 출제 범위·유형·난이도 참고, 베끼지 말 것]", *[_show(x) for x in _past_refs(fam, unit, t["exam"])]]
-        lines += [f"[이미 은행에 있는 같은 단원 문항 — 겹치지 않게] {q.get('topic', '')}: {q['text'][:100]}" for q in have[:12]]
+        lines += [f"[이미 은행에 있는 같은 단원 문항 — 겹치지 않게] {q.get('topic', '')}: {q['text'][:80]}" for q in have[-20:]]
         lines.append("")
     out.mkdir(parents=True, exist_ok=True)
     (out / f"{fam}.plan.json").write_text(json.dumps(plan, ensure_ascii=False))
