@@ -592,7 +592,9 @@ function HistoryTab({ exam, papers }: { exam: ExamDef; papers: PaperMeta[] }) {
 
 export default function ExamHome({ exam }: { exam: ExamDef }) {
   const [all, setAll] = useState<PaperMeta[] | null>(null);
-  const [tab, setTab] = useState<Tab>("year");
+  const [tab, setTab] = useState<Tab>(() =>
+    window.location.hash.replace(/^#\/?/, "").split("/")[2] === "ai" ? "ai" : "year",
+  );
   const [mode, setMode] = useState<Mode>("exam");
   useEffect(() => setTrackExam(exam.id), [exam.id]);
   useEffect(() => {

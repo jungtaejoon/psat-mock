@@ -1931,3 +1931,43 @@ button.tq-choice:focus-visible {
 /* 광고가 실제로 채워지기 전(스크립트 차단·로딩 중)에는 "광고" 표시도 빈 여백도 남기지 않는다. 폭은 남겨야 광고 요청이 된다 */
 .ad-wrap:not(:has(ins[data-ad-status="filled"])) { margin: 0; }
 .ad-wrap:not(:has(ins[data-ad-status="filled"])) .ad-label { display: none; }
+
+/* 첫 화면 AI 문제 은행 배너 */
+.ai-bank {
+  margin: 18px 0 0;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--brand-soft), transparent 80%);
+  border: 1px solid color-mix(in srgb, var(--brand) 35%, transparent);
+}
+.ai-bank-tag {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--brand);
+}
+.ai-bank-num {
+  margin: 4px 0 6px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.ai-bank-num strong {
+  font-size: 34px;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  margin-right: 2px;
+  color: var(--brand);
+}
+.ai-bank-copy {
+  margin: 0 0 10px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.ai-bank-go {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}

@@ -6,6 +6,7 @@ import { navigate } from "../router";
 import SlopAd from "../SlopAd";
 import { AdSlot, SupportCoffee } from "../monetization";
 import { TalkPreview } from "../talk/Feed";
+import AiBankBanner from "./AiBankBanner";
 import { CATEGORIES, EXAMS, examOf, getExam, type ExamDef } from "../exams";
 import type { PaperMeta } from "../types";
 
@@ -178,6 +179,7 @@ export default function Hub() {
               </div>
             </dl>
           )}
+          <AiBankBanner />
           <div className="hub-support">
             <SupportCoffee variant="hero" />
           </div>
