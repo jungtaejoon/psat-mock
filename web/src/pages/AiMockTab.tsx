@@ -118,8 +118,6 @@ export default function AiMockTab({ exam, mode }: { exam: ExamDef; mode: Mode })
 
   if (ix === undefined) return <div className="skeleton tall" />;
 
-  const left = ix ? Math.max(ix.limitUsd - ix.spentUsd, 0) : 0;
-  const pct = ix ? Math.round((left / ix.limitUsd) * 100) : 0;
 
   const go = async (ts: Track[], title: string) => {
     setBusy(title);
@@ -150,15 +148,7 @@ export default function AiMockTab({ exam, mode }: { exam: ExamDef; mode: Mode })
           흐름(단원 분포)에 맞춰 은행에서 골라 시험지를 만들어요. 비슷한 과목(예: 9급·7급 행정법)은 은행을 함께 써요. 풀고 나서 문항마다 👍👎🚨로 평가해 주세요. 나쁜 평가가 쌓인 문항은 빠지고 새 문항으로 바뀌어요.
         </p>
         {ix && (
-          <div className="ai-budget" title="새 문항을 만드는 데 쓰는 이번 달 공용 사용량 (매달 1일 초기화)">
-            <span>이번 달 AI 출제 사용량</span>
-            <div className="bar">
-              <i style={{ width: `${pct}%` }} />
-            </div>
-            <span className="muted">
-              {pct}% 남음 · 문제 은행 {ix.total.toLocaleString()}개
-            </span>
-          </div>
+          <p className="ai-budget muted">문제 은행 {ix.total.toLocaleString()}문항</p>
         )}
       </div>
 
