@@ -247,8 +247,8 @@ export default function Exam({ id }: { id: string }) {
             </span>
             {paper && (
               <span className="q-src">
-                {paper.ai ? `AI 모의고사 ${groupOf(paper)} ${paper.subject} ${q?.slot ?? ""}` : `${paper.year} ${groupOf(paper)} ${paper.subject} ${q?.orig ?? item!.no}`}
-                번{!paper.answersFinal && " (가답안)"}
+                {paper.ai ? `AI 모의고사 ${groupOf(paper)} ${paper.subject}` : `${paper.year} ${groupOf(paper)} ${paper.subject} ${q?.orig ?? item!.no}번`}
+                {!paper.answersFinal && " (가답안)"}
               </span>
             )}
             <button
@@ -265,6 +265,7 @@ export default function Exam({ id }: { id: string }) {
             <QuestionImage
               key={`${item.paperId}-${item.no}`}
               item={item}
+              no={paper?.ai ? cur + 1 : undefined}
               ink
               choice={{
                 selected: chosen,

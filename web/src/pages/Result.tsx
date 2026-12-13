@@ -172,7 +172,7 @@ export default function Result({ id }: { id: string }) {
                 <span className="rn">문 {r.i + 1}</span>
                 <span className="muted src">
                   {r.paper.ai
-                    ? `AI 모의고사 ${r.paper.subject} ${r.q.slot ?? ""}번`
+                    ? `AI 모의고사 ${r.paper.subject}`
                     : `${r.paper.year} ${groupOf(r.paper)} ${r.paper.subject} ${r.q.orig ?? r.q.no}번`}
                 </span>
                 <span className="ans">
@@ -194,6 +194,7 @@ export default function Result({ id }: { id: string }) {
                 <div className="result-detail">
                   <QuestionImage
                     item={r.ref}
+                    no={r.paper.ai ? r.i + 1 : undefined}
                     ink
                     choice={{ selected: r.mine, correct: r.q.answer }}
                   />

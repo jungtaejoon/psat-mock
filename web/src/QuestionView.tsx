@@ -162,8 +162,11 @@ export function QuestionImage({
   choice,
   onChoicesKnown,
   ink: withInk,
+  no,
 }: {
   item: ItemRef;
+  /** 화면에 찍을 문항 번호 (AI 모의고사는 시험지 안 순번) */
+  no?: number;
   choice?: ChoiceState;
   onChoicesKnown?: (has: boolean) => void;
   /** 문항 위에 펜으로 필기할 수 있게 한다 */
@@ -225,7 +228,7 @@ export function QuestionImage({
       {(() => {
         const content = (
           <>
-            {data && asText && <TextQuestion item={data.text!} no={data.q.orig ?? data.q.slot ?? data.q.no} choice={choice} />}
+            {data && asText && <TextQuestion item={data.text!} no={no ?? data.q.orig ?? data.q.slot ?? data.q.no} choice={choice} />}
             {data && !asText && width > 0 && (
               <>
                 {data.q.shared && (
