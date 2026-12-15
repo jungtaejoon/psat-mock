@@ -8,6 +8,10 @@ on:
       explain_limit:
         description: "API 해설: 이번 실행에서 요청할 최대 문항 수 (비우면 예산 안에서 가능한 만큼)"
         required: false
+      notice_test:
+        description: "업데이트 알림 메일이 오는지 시험용 이슈만 연다 (수집·배포는 하지 않음)"
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths: ["web/**", ".github/workflows/**"]
@@ -24,7 +28,7 @@ concurrency:
 
 jobs:
   update:
-    if: github.event_name != 'push'
+    if: github.event_name != 'push' && !inputs.notice_test
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -152,7 +156,7 @@ jobs:
 
   deploy:
     needs: [update]
-    if: always() && (needs.update.result == 'success' || needs.update.result == 'skipped')
+    if: always() && !inputs.notice_test && (needs.update.result == 'success' || needs.update.result == 'skipped')
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -225,3 +229,20 @@ jobs:
           n=$(gh issue list --label "배포 실패" --state open --json number -q '.[0].number')
           if [ -n "$n" ]; then gh issue comment "$n" --body "$body"
           else gh issue create --title "업데이트·배포 실패" --body "$body" --label "배포 실패" --assignee "${{ github.repository_owner }}"; fi
+
+  # 알림 시험: 실제 알림과 같은 봇 계정으로 이슈를 연다 (본인 계정으로 연 이슈는 GitHub 이 메일을 보내지 않음)
+  notice-test:
+    if: inputs.notice_test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python .github/scripts/update_notice.py 847f8467 "$RUNNER_TEMP/n.md"
+          { echo "> 🧪 **시험용 알림이에요.** 이 메일이 왔다면 업데이트 알림 설정 완료. 아래는 11월 말 기록으로 만든 예시 본문이고, 이 이슈는 닫아도 돼요."; echo; cat "$RUNNER_TEMP/n.md"; } > "$RUNNER_TEMP/body.md"
+          gh label create "업데이트 알림" --color 0e8a16 --description "새 기출·확정 정답·AI 적중·수집 실패" --force
+          gh issue create --title "[시험] 업데이트 알림 — 이 메일이 왔다면 설정 완료" --body-file "$RUNNER_TEMP/body.md" \
+            --label "업데이트 알림" --assignee "${{ github.repository_owner }}"
