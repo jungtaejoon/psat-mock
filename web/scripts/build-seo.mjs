@@ -174,7 +174,7 @@ details{margin-top:8px;font-size:14px;color:var(--muted)}details pre{white-space
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px}.grid a{display:block;padding:8px 10px;background:var(--surface);border:1px solid var(--line);border-radius:8px;text-decoration:none;color:var(--ink)}
 footer{color:var(--muted);font-size:13px;margin-top:28px}footer .pol a{color:var(--muted)}
 .prose h2{margin:22px 0 6px}.prose p,.prose li{margin:0 0 .5em}.bar{display:inline-block;height:8px;border-radius:4px;background:var(--brand);vertical-align:middle;margin-right:6px}
-td.l,th.l{text-align:left}td small{color:var(--muted)}.up{color:#d9480f;font-weight:700}.down{color:var(--muted)}
+td.l,th.l{text-align:left}.tw table.trend{width:100%}.tw table.trend td.l{white-space:normal;min-width:170px}.tw table.trend td.l small{font-size:12px;line-height:1.45;display:block}td small{color:var(--muted)}.up{color:#d9480f;font-weight:700}.down{color:var(--muted)}
 .qt{margin:8px 0;font-size:15.5px}.qt p{margin:0 0 .45em}.qt .box{border:1px solid var(--ink);padding:8px 12px;margin:.5em 0}.qt .box-title{text-align:center}
 .qt p.item{padding-left:1.6em;text-indent:-1.6em}.qt .cap{font-size:13px;color:var(--muted)}.qt .right{text-align:right}
 .tw{overflow-x:auto;margin:.5em 0}.tw table{width:auto;margin:0 auto}.tw td{white-space:nowrap}
@@ -613,7 +613,7 @@ for (const t of TREND) {
         .join("")}</ul>`;
     })
     .join("");
-  const table = `<div class="tw"><table><thead><tr><th class="l">단원</th><th>전체 비중</th>${R >= 30 ? "<th>최근 3년</th>" : ""}${lastYears.map((y) => `<th>${y}</th>`).join("")}</tr></thead><tbody>${rows
+  const table = `<div class="tw"><table class="trend"><thead><tr><th class="l">단원</th><th>전체 비중</th>${R >= 30 ? "<th>최근 3년</th>" : ""}${lastYears.map((y) => `<th>${y}</th>`).join("")}</tr></thead><tbody>${rows
     .map((r) => `<tr><td class="l"><strong>${esc(r.u.name)}</strong><br><small>${esc(r.u.desc ?? "")}</small></td><td><span class="bar" style="width:${Math.max(4, Math.round((60 * r.share) / maxShare))}px"></span>${f1(r.share)}%<br><small>${r.n}문항</small></td>${R >= 30 ? `<td class="${r.delta >= 1.5 ? "up" : r.delta <= -1.5 ? "down" : ""}">${f1(r.rshare)}%${r.delta >= 1.5 ? " ▲" : r.delta <= -1.5 ? " ▼" : ""}</td>` : ""}${r.byYear.map((n) => `<td>${n || ""}</td>`).join("")}</tr>`)
     .join("")}</tbody></table></div>`;
   const firstExam = Object.keys(t.exams)[0];
