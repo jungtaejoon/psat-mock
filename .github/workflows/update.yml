@@ -15,6 +15,7 @@ on:
 permissions:
   contents: write
   pages: write
+  issues: write
   id-token: write
 
 concurrency:
@@ -35,8 +36,12 @@ jobs:
           cache-dependency-path: pipeline/requirements.txt
       - run: pip install -r pipeline/requirements.txt
       - run: python -m playwright install --with-deps chromium
+      # 알림용: 이번 실행 전 상태 (커밋 뒤 새 기출·확정 정답·적중 기록을 이것과 비교)
+      - id: before
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: 기출 수집
+        id: scrape
         # 시행 기관 사이트가 잠시 안 열려도 나머지 단계(변환·해설·AI 모의고사·배포)는 진행
         continue-on-error: true
         run: python pipeline/scrape.py
@@ -46,6 +51,7 @@ jobs:
 
       # 큐넷 국가전문자격: 사이트에 연 시험(exams.json status live)만, 새 게시물만 받는다
       - name: 큐넷 기출 수집
+        id: qnet
         # 시행 기관 사이트가 잠시 안 열려도 나머지 단계(변환·해설·AI 모의고사·배포)는 진행
         continue-on-error: true
         run: |
@@ -56,6 +62,7 @@ jobs:
 
       # 공무원(9급·7급·지방직): 정답표가 글자 PDF 라 API 없이 읽는다. 최근 2년치만 확인
       - name: 공무원 기출 수집
+        id: gosi
         # 시행 기관 사이트가 잠시 안 열려도 나머지 단계(변환·해설·AI 모의고사·배포)는 진행
         continue-on-error: true
         run: |
@@ -130,6 +137,19 @@ jobs:
             git pull --rebase -X theirs origin main
           done
 
+      # 알림 = 저장소 주인에게 배정한 GitHub 이슈 → GitHub 이 메일로 보낸다 (사이트 점검·알림과 같은 방식)
+      - name: 업데이트 알림
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FAILED: ${{ steps.scrape.outcome == 'failure' && '기출 수집(PSAT)' || '' }},${{ steps.qnet.outcome == 'failure' && '큐넷 기출 수집' || '' }},${{ steps.gosi.outcome == 'failure' && '공무원 기출 수집' || '' }}
+        run: |
+          python .github/scripts/update_notice.py "${{ steps.before.outputs.sha }}" "$RUNNER_TEMP/notice.md"
+          [ -f "$RUNNER_TEMP/notice.md" ] || exit 0
+          gh label create "업데이트 알림" --color 0e8a16 --description "새 기출·확정 정답·AI 적중·수집 실패" --force
+          gh issue create --title "업데이트 알림 $(TZ=Asia/Seoul date +%F)" --body-file "$RUNNER_TEMP/notice.md" \
+            --label "업데이트 알림" --assignee "${{ github.repository_owner }}"
+
   deploy:
     needs: [update]
     if: always() && (needs.update.result == 'success' || needs.update.result == 'skipped')
@@ -185,3 +205,23 @@ jobs:
         run: sleep 30
       - if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@v4
+
+  # 수집·배포가 실패하면 알린다 (push 로 시작한 배포 포함). 같은 제목의 열린 이슈가 있으면 댓글로만 덧붙인다
+  notify-failure:
+    needs: [update, deploy]
+    if: always() && (needs.update.result == 'failure' || needs.deploy.result == 'failure')
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh label create "배포 실패" --color d73a4a --description "매일 업데이트·배포 실패" --force
+          body="매일 업데이트 또는 사이트 배포가 실패했어요 (수집: ${{ needs.update.result }}, 배포: ${{ needs.deploy.result }}).
+          사이트는 마지막으로 성공한 상태 그대로예요. 다음 실행에서 저절로 풀리는 경우가 많고, 이어지면 확인이 필요해요.
+
+          [실행 기록]($RUN)"
+          n=$(gh issue list --label "배포 실패" --state open --json number -q '.[0].number')
+          if [ -n "$n" ]; then gh issue comment "$n" --body "$body"
+          else gh issue create --title "업데이트·배포 실패" --body "$body" --label "배포 실패" --assignee "${{ github.repository_owner }}"; fi
