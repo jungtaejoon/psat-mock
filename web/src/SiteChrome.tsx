@@ -89,6 +89,10 @@ export function SiteFooter({ source }: { source?: string }) {
           </>
         )}
       </p>
+      <p className="foot-note foot-pol">
+        <a href="/trend/">과목별 출제 경향</a> · <a href="/about/">올테스트 소개</a> · <a href="/privacy/">개인정보처리방침</a> ·{" "}
+        <a href="/terms/">이용약관</a> · <a href="/contact/">문의</a>
+      </p>
     </footer>
   );
 }

@@ -172,7 +172,9 @@ table{border-collapse:collapse;width:100%;font-size:14px}td,th{border:1px solid 
 ol.ch{padding-left:0;list-style:none;margin:8px 0}ol.ch li{margin:2px 0}ol.ch li.ok{font-weight:600;color:var(--ok)}
 details{margin-top:8px;font-size:14px;color:var(--muted)}details pre{white-space:pre-wrap;font:inherit}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px}.grid a{display:block;padding:8px 10px;background:var(--surface);border:1px solid var(--line);border-radius:8px;text-decoration:none;color:var(--ink)}
-footer{color:var(--muted);font-size:13px;margin-top:28px}
+footer{color:var(--muted);font-size:13px;margin-top:28px}footer .pol a{color:var(--muted)}
+.prose h2{margin:22px 0 6px}.prose p,.prose li{margin:0 0 .5em}.bar{display:inline-block;height:8px;border-radius:4px;background:var(--brand);vertical-align:middle;margin-right:6px}
+td.l,th.l{text-align:left}td small{color:var(--muted)}.up{color:#d9480f;font-weight:700}.down{color:var(--muted)}
 .qt{margin:8px 0;font-size:15.5px}.qt p{margin:0 0 .45em}.qt .box{border:1px solid var(--ink);padding:8px 12px;margin:.5em 0}.qt .box-title{text-align:center}
 .qt p.item{padding-left:1.6em;text-indent:-1.6em}.qt .cap{font-size:13px;color:var(--muted)}.qt .right{text-align:right}
 .tw{overflow-x:auto;margin:.5em 0}.tw table{width:auto;margin:0 auto}.tw td{white-space:nowrap}
@@ -185,10 +187,11 @@ ol.qc{list-style:none;padding:0;margin:6px 0 10px}ol.qc li{display:flex;gap:8px;
 </style>
 </head>
 <body>
-<header class="top"><div><a href="/"><svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="7" fill="#1f4fd8"/><circle cx="9" cy="10" r="3" fill="none" stroke="#fff" stroke-width="1.6"/><circle cx="19" cy="10" r="3.4" fill="#fff"/><circle cx="9" cy="19" r="3.4" fill="#fff"/><circle cx="19" cy="19" r="3" fill="none" stroke="#fff" stroke-width="1.6"/></svg>올테스트</a><span>기출 모의고사</span><a class="go" href="/${exam.seo ?? exam.id}/">${esc(exam.name)} 기출 전체</a></div></header>
+<header class="top"><div><a href="/"><svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="7" fill="#1f4fd8"/><circle cx="9" cy="10" r="3" fill="none" stroke="#fff" stroke-width="1.6"/><circle cx="19" cy="10" r="3.4" fill="#fff"/><circle cx="9" cy="19" r="3.4" fill="#fff"/><circle cx="19" cy="19" r="3" fill="none" stroke="#fff" stroke-width="1.6"/></svg>올테스트</a><span>기출 모의고사</span>${exam ? `<a class="go" href="/${exam.seo ?? exam.id}/">${esc(exam.name)} 기출 전체</a>` : `<a class="go" href="/trend/">과목별 출제 경향</a>`}</div></header>
 <main>
 ${body}
-<footer>문제·정답 출처: ${esc(exam.source)}. 해설은 AI(Claude)가 작성한 것으로 공식 해설이 아니며 오류가 있을 수 있습니다. · <a href="/">올테스트 홈</a> · <a href="/${exam.seo ?? exam.id}/">${esc(exam.name)} 기출 전체 목록</a></footer>
+<footer>${exam ? `문제·정답 출처: ${esc(exam.source)}. 해설은 AI(Claude)가 작성한 것으로 공식 해설이 아니며 오류가 있을 수 있습니다. · <a href="/">올테스트 홈</a> · <a href="/${exam.seo ?? exam.id}/">${esc(exam.name)} 기출 전체 목록</a>` : `<a href="/">올테스트 홈</a> · <a href="/trend/">과목별 출제 경향</a>`}
+<p class="pol"><a href="/about/">올테스트 소개</a> · <a href="/privacy/">개인정보처리방침</a> · <a href="/terms/">이용약관</a> · <a href="/contact/">문의</a></p></footer>
 </main>
 <script src="/track.js" defer></script>
 </body>
@@ -197,6 +200,30 @@ ${body}
 }
 
 const index = read(path.join(DATA, "index.json")).papers;
+const PAPER = new Map(); // 문제지 id → {url, title, year} (출제 경향 페이지에서 실제 기출로 연결)
+
+// ── 출제 경향: data/bank/units/<계열>.json (기출 문항마다 붙인 단원) + families.json (계열 ↔ 시험|과목)
+const BANK = path.join(ROOT, "..", "data", "bank");
+const YEAR = new Map(index.map((p) => [p.id, p.year]));
+const TREND = []; // {fam, units, items:[{pid,no,u,y}], exams:{examId:[subjects]}}
+if (fs.existsSync(path.join(BANK, "families.json"))) {
+  const fams = read(path.join(BANK, "families.json"));
+  for (const [fam, uses] of Object.entries(fams)) {
+    const f = path.join(BANK, "units", `${fam}.json`);
+    if (!fs.existsSync(f)) continue;
+    const d = read(f);
+    const all = { ...(d.inferred ?? {}), ...(d.items ?? {}) };
+    const items = Object.entries(all)
+      .map(([k, u]) => { const i = k.lastIndexOf("#"); const pid = k.slice(0, i); return { pid, no: Number(k.slice(i + 1)), u, y: YEAR.get(pid) }; })
+      .filter((x) => x.y && d.units.some((u) => u.id === x.u));
+    if (items.length < 60) continue;
+    const exams = {};
+    for (const k of Object.keys(uses)) { const [e, sb] = k.split("|"); (exams[e] ??= []).push(sb); }
+    TREND.push({ fam, units: d.units, items, exams });
+  }
+}
+const trendOf = (examId) => TREND.filter((t) => t.exams[examId]);
+const trendUrl = (fam) => `/trend/${encodeURIComponent(fam)}/`;
 let pages = 0;
 const urls = [{ loc: `${SITE}/`, pri: "1.0", freq: "daily" }];
 const recentLinks = [];
@@ -233,6 +260,7 @@ function buildExam(exam, list) {
   }
 
   fs.rmSync(path.join(DIST, base), { recursive: true, force: true });
+  for (const p of papers) PAPER.set(p.id, { url: `/${base}/${encodeURIComponent(p.slug)}/`, title: p.title, year: p.year, exam });
 
   for (const p of papers) {
     const paper = read(path.join(DATA, "papers", `${p.id}.json`));
@@ -482,6 +510,7 @@ ${related ? `<section><h2>같이 보면 좋은 기출</h2><div class="grid">${re
 <p class="lead">문제지 ${papers.length}개 · ${total.toLocaleString()}문항 · 문항마다 AI 해설</p>
 <div class="cta"><a class="btn" href="/#/x/${exam.id}">실전 모의고사 풀기</a><a class="btn ghost" href="/#/x/${exam.id}">기출 섞어 풀기</a></div>
 <section class="card"><h2>과목별 기출문제 모음</h2><div class="chips">${subjLinks.join("")}</div></section>
+${trendOf(exam.id).length ? `<section class="card"><h2>과목별 출제 경향 분석</h2><p class="tip">기출을 단원별로 나눠 세어 본 출제 비중과 최근 변화예요.</p><div class="chips">${trendOf(exam.id).map((t) => `<a href="${trendUrl(t.fam)}">${esc(t.fam)} 출제 경향</a>`).join("")}</div></section>` : ""}
 ${hubSections}`,
     }),
   );
@@ -514,6 +543,199 @@ for (const exam of CATALOG.exams) {
   totals.minY = Math.min(totals.minY, t.minY);
   totals.maxY = Math.max(totals.maxY, t.maxY);
 }
+
+// ── 정적 안내 페이지·출제 경향 페이지 (시험에 묶이지 않음)
+function writePage(rel, { title, description, body, jsonld, pri = "0.5", freq = "monthly" }) {
+  const dir = path.join(DIST, rel);
+  fs.mkdirSync(dir, { recursive: true });
+  const canonical = `${SITE}/${rel}/`;
+  fs.writeFileSync(
+    path.join(dir, "index.html"),
+    layout({ exam: null, title, description, canonical, body, jsonld: jsonld ?? { "@context": "https://schema.org", "@type": "WebPage", name: title, description, url: canonical, inLanguage: "ko" } }),
+  );
+  pages++;
+  urls.push({ loc: canonical, pri, freq });
+}
+const pct = (a, b) => (b ? (100 * a) / b : 0);
+const f1 = (x) => (Math.round(x * 10) / 10).toFixed(1);
+const qCache = new Map();
+function stemFor(pid, no) {
+  if (!qCache.has(pid)) {
+    const pp = path.join(DATA, "papers", `${pid}.json`);
+    const tp = path.join(DATA, "text", `${pid}.json`);
+    qCache.set(pid, { paper: fs.existsSync(pp) ? read(pp) : null, tx: fs.existsSync(tp) ? read(tp) : {} });
+  }
+  const { paper, tx } = qCache.get(pid);
+  const t = tx[String(no)];
+  if (t?.stem) { const s = plainOf(t.stem); return s.length > 110 ? s.slice(0, 110) + "…" : s; }
+  const q = paper?.questions?.find((x) => x.no === no);
+  return q && spacedOk(q.text) ? stemOf(q) : "";
+}
+
+const trendCards = [];
+for (const t of TREND) {
+  const ys = t.items.map((x) => x.y);
+  const minY = Math.min(...ys), maxY = Math.max(...ys);
+  const recentFrom = maxY - 2;
+  const recent = t.items.filter((x) => x.y >= recentFrom);
+  const N = t.items.length, R = recent.length;
+  const lastYears = [...new Set(ys)].sort((a, b) => b - a).slice(0, 5).reverse();
+  const rows = t.units
+    .map((u) => {
+      const mine = t.items.filter((x) => x.u === u.id);
+      const r = recent.filter((x) => x.u === u.id).length;
+      return { u, n: mine.length, share: pct(mine.length, N), rshare: pct(r, R), byYear: lastYears.map((y) => mine.filter((x) => x.y === y).length), mine };
+    })
+    .filter((r) => r.n > 0)
+    .sort((a, b) => b.n - a.n);
+  for (const r of rows) r.delta = R >= 30 ? r.rshare - r.share : 0;
+  const top3 = rows.slice(0, 3);
+  const top3share = top3.reduce((a, r) => a + r.share, 0);
+  const ups = [...rows].filter((r) => r.delta >= 1.5).sort((a, b) => b.delta - a.delta).slice(0, 3);
+  const downs = [...rows].filter((r) => r.delta <= -1.5).sort((a, b) => a.delta - b.delta).slice(0, 3);
+  const examNames = Object.keys(t.exams).map((e) => EXAM.get(e)?.name ?? e);
+  const subjNames = [...new Set(Object.values(t.exams).flat())];
+  const maxShare = rows[0]?.share || 1;
+  const title = `${t.fam} 기출 출제 경향 분석: 단원별 출제 비중과 최근 변화 (${minY}~${maxY})`;
+  const desc = `${examNames.join("·")} ${t.fam} 기출 ${N.toLocaleString()}문항을 ${rows.length}개 단원으로 나눠 센 출제 비중. 가장 많이 나온 단원은 ${top3.map((r) => r.u.name).join(", ")}. 최근 3년 늘어난 단원과 공부 순서까지.`;
+  const trendLine = R >= 30
+    ? (ups.length
+        ? `최근 3년(${recentFrom}~${maxY}, ${R}문항)만 보면 ${ups.map((r) => `<strong>${esc(r.u.name)}</strong>(${f1(r.share)}% → ${f1(r.rshare)}%)`).join(", ")}의 비중이 늘었어요.`
+        : `최근 3년(${recentFrom}~${maxY}, ${R}문항)에도 단원별 비중은 전체 기간과 크게 다르지 않아요.`) +
+      (downs.length ? ` 반대로 ${downs.map((r) => `${esc(r.u.name)}(${f1(r.share)}% → ${f1(r.rshare)}%)`).join(", ")}은 줄었어요.` : "")
+    : `최근 3년 문항이 ${R}개뿐이라 최근 변화는 따로 계산하지 않았어요.`;
+  const examples = top3
+    .map((r) => {
+      const picks = [...r.mine].sort((a, b) => b.y - a.y || a.no - b.no).filter((x) => PAPER.has(x.pid)).slice(0, 3);
+      if (!picks.length) return "";
+      return `<h3>${esc(r.u.name)}</h3><ul>${picks
+        .map((x) => { const P = PAPER.get(x.pid); const st = stemFor(x.pid, x.no); return `<li><a href="${P.url}#q${x.no}">${esc(P.title.replace(" 기출문제 정답·해설", ""))} ${x.no}번</a>${st ? ` — ${esc(st)}` : ""}</li>`; })
+        .join("")}</ul>`;
+    })
+    .join("");
+  const table = `<div class="tw"><table><thead><tr><th class="l">단원</th><th>전체 비중</th>${R >= 30 ? "<th>최근 3년</th>" : ""}${lastYears.map((y) => `<th>${y}</th>`).join("")}</tr></thead><tbody>${rows
+    .map((r) => `<tr><td class="l"><strong>${esc(r.u.name)}</strong><br><small>${esc(r.u.desc ?? "")}</small></td><td><span class="bar" style="width:${Math.max(4, Math.round((60 * r.share) / maxShare))}px"></span>${f1(r.share)}%<br><small>${r.n}문항</small></td>${R >= 30 ? `<td class="${r.delta >= 1.5 ? "up" : r.delta <= -1.5 ? "down" : ""}">${f1(r.rshare)}%${r.delta >= 1.5 ? " ▲" : r.delta <= -1.5 ? " ▼" : ""}</td>` : ""}${r.byYear.map((n) => `<td>${n || ""}</td>`).join("")}</tr>`)
+    .join("")}</tbody></table></div>`;
+  const firstExam = Object.keys(t.exams)[0];
+  const body = `<nav class="crumb"><a href="/">올테스트</a> › <a href="/trend/">과목별 출제 경향</a> › ${esc(t.fam)}</nav>
+<h1>${esc(title)}</h1>
+<p class="lead">${esc(examNames.join(" · "))} · 기출 ${N.toLocaleString()}문항 · 단원 ${rows.length}개</p>
+<section class="card prose"><h2>한눈에 보기</h2>
+<p>${esc(t.fam)}은(는) ${esc(examNames.join(", "))} 시험의 ${esc(subjNames.join("·"))} 과목에 나와요. 올테스트가 ${minY}~${maxY}년에 공개된 기출 ${N.toLocaleString()}문항을 ${rows.length}개 단원으로 나눠 세어 보니, 가장 많이 나온 단원은 ${top3.map((r) => `<strong>${esc(r.u.name)}</strong>(${f1(r.share)}%)`).join(", ")}이고 이 세 단원이 전체의 ${f1(top3share)}%를 차지했어요.</p>
+<p>${trendLine}</p></section>
+<section class="card prose"><h2>단원별 출제 비중</h2><p class="tip">오른쪽은 최근 ${lastYears.length}개 연도의 문항 수예요. ▲▼는 최근 3년 비중이 전체 기간보다 1.5%p 이상 늘거나 줄어든 단원이에요.</p>${table}</section>
+<section class="card prose"><h2>공부 순서 제안</h2><ol>${rows.slice(0, 6).map((r) => `<li><strong>${esc(r.u.name)}</strong> — 전체 ${f1(r.share)}%${r.delta >= 1.5 ? ", 최근 비중 증가" : ""}</li>`).join("")}</ol>
+<p>출제 비중이 큰 단원부터 기출을 풀고, 최근 비중이 늘어난 단원(▲)은 우선순위를 한 단계 올려 보세요. 비중이 작은 단원도 매년 1~2문항씩 나오는 경우가 많으니, 마지막에 기출로 한 번씩 확인하는 게 좋아요.</p></section>
+${examples ? `<section class="card prose"><h2>많이 나온 단원의 최근 기출</h2>${examples}</section>` : ""}
+<section class="card prose"><h2>이 분석은 이렇게 만들었어요</h2><p>시행 기관이 공개한 기출 문항마다 AI(Claude)가 단원을 붙이고, 올테스트가 연도별로 세어 계산했어요. 새 기출이 공개되면 매일 자동으로 다시 계산해요. 단원 구분은 올테스트가 정한 것이라 교재 목차와 다를 수 있고, 문항 하나가 여러 단원에 걸치면 가장 가까운 단원 하나로만 셌어요.</p></section>
+<div class="cta"><a class="btn" href="/#/x/${firstExam}/ai">${esc(EXAM.get(firstExam)?.name ?? "")} AI 모의고사 풀기</a>${Object.keys(t.exams).map((e) => `<a class="btn ghost" href="/${EXAM.get(e)?.seo ?? e}/">${esc(EXAM.get(e)?.name ?? e)} 기출 전체</a>`).join("")}</div>`;
+  writePage(`trend/${t.fam}`, { title: `${title} | 올테스트`, description: desc, body, pri: "0.7", freq: "weekly" });
+  trendCards.push({ t, examNames, N, top: top3[0]?.u.name });
+}
+// 출제 경향 목록
+{
+  const byExam = CATALOG.exams
+    .filter((e) => TREND.some((t) => t.exams[e.id]))
+    .map((e) => `<section class="card"><h2>${esc(e.name)}</h2><div class="chips">${trendOf(e.id).map((t) => `<a href="${trendUrl(t.fam)}">${esc(t.fam)}</a>`).join("")}</div></section>`)
+    .join("\n");
+  const total = TREND.reduce((a, t) => a + t.items.length, 0);
+  writePage("trend", {
+    title: "과목별 기출 출제 경향 분석: 단원별 출제 비중 | 올테스트",
+    description: `공무원·PSAT·자격증 ${TREND.length}개 과목의 기출 ${total.toLocaleString()}문항을 단원별로 나눠 센 출제 비중과 최근 3년 변화.`,
+    pri: "0.8",
+    freq: "weekly",
+    body: `<nav class="crumb"><a href="/">올테스트</a> › 과목별 출제 경향</nav>
+<h1>과목별 기출 출제 경향 분석</h1>
+<p class="lead">${TREND.length}개 과목 · 기출 ${total.toLocaleString()}문항을 단원별로 나눠 셌어요</p>
+<section class="card prose"><p>어느 단원이 몇 문항씩 나왔는지, 최근 3년 사이 늘거나 줄어든 단원은 어디인지 과목별로 정리했어요. 같은 과목이 여러 시험에 나오면(예: 9급·7급·지방직 행정법) 한 페이지에 모아 셌어요. 새 기출이 공개되면 매일 자동으로 다시 계산해요.</p></section>
+${byExam}`,
+  });
+}
+// 소개·정책·문의
+const CONTACT = process.env.VITE_CONTACT || "";
+const REPO = "https://github.com/jungtaejoon/psat-mock";
+const contactHtml = `${CONTACT ? `<li>이메일: <a href="${CONTACT.includes("@") ? `mailto:${esc(CONTACT)}` : esc(CONTACT)}">${esc(CONTACT.replace(/^mailto:/, ""))}</a></li>` : ""}<li>GitHub 이슈: <a href="${REPO}/issues">${REPO.replace("https://", "")}/issues</a> (공개 게시판이라 개인정보는 적지 말아 주세요)</li>`;
+const EFFECTIVE = "2026-12-15";
+writePage("about", {
+  title: "올테스트 소개 | 공무원·자격증 기출 모의고사",
+  description: "올테스트는 공무원·PSAT·자격증 기출을 실제 시험처럼 풀고 해설로 복습하는 무료 모의고사 사이트예요. 운영 방식과 콘텐츠를 만드는 방법을 소개합니다.",
+  body: `<nav class="crumb"><a href="/">올테스트</a> › 소개</nav>
+<h1>올테스트 소개</h1>
+<section class="card prose">
+<p>올테스트(alltests.ai.kr)는 9급·7급·지방직 공무원, PSAT, 공인중개사·사회복지사 1급·세무사 등 ${examSummaries.length}개 시험의 기출문제를 실제 시험처럼 풀어 볼 수 있는 무료 모의고사 사이트예요. 회원가입 없이 누구나 쓸 수 있어요.</p>
+<h2>무엇을 할 수 있나요</h2><ul>
+<li><strong>기출 풀기</strong>: ${totals.minY}~${totals.maxY}년 기출 ${totals.papers.toLocaleString()}개 문제지, ${totals.total.toLocaleString()}문항. 실전 모드(시험별 제한 시간·OMR 답안지)와 연습 모드(문항마다 채점·해설)가 있어요.</li>
+<li><strong>문항별 해설</strong>: 근거 → 선택지별 판단 → 시간 단축 팁 순서로 정리했어요.</li>
+<li><strong>과목별 출제 경향</strong>: 기출을 단원별로 나눠 센 <a href="/trend/">출제 비중과 최근 변화</a>를 과목마다 보여 줘요.</li>
+<li><strong>AI 모의고사</strong>: 기출의 단원별 출제 흐름을 본떠 새로 만든 문항으로, 풀 때마다 다른 시험지가 나와요.</li>
+<li><strong>기록·오답노트</strong>: 풀이 기록은 이용자의 기기(브라우저)에만 저장돼요.</li></ul>
+<h2>콘텐츠는 어디서 오나요</h2>
+<p>문제와 정답은 인사혁신처(사이버국가고시센터), 한국산업인력공단(큐넷) 등 시행 기관이 공개한 자료이고, 출처를 각 페이지에 밝혀요. 공공누리 표시가 있는 자료는 그 조건에 따라 씁니다. 최종(확정) 정답이 발표되면 그것을 반영해요.</p>
+<p>해설, 출제 경향 분석, AI 모의고사 문항은 AI(Claude)를 이용해 만들고 올테스트가 검수 절차를 거쳐 올려요. AI 모의고사 문항은 정답을 모르는 다른 AI가 다시 풀어 답이 같을 때만 싣고, 기출과 거의 같은 문항은 빼요. 그래도 오류가 있을 수 있어서, 문항마다 🚨 정답 이상해요 버튼으로 알려 주시면 고칩니다. 해설은 공식 해설이 아니에요.</p>
+<h2>운영</h2>
+<p>개인이 운영하는 사이트예요. 광고와 후원으로 운영비(서버·AI 사용료)를 충당해요. 문의·저작권 관련 요청은 <a href="/contact/">문의</a> 페이지를 봐 주세요.</p>
+</section>`,
+});
+writePage("privacy", {
+  title: "개인정보처리방침 | 올테스트",
+  description: "올테스트가 처리하는 정보, 쿠키와 광고, 이용자의 권리를 안내합니다.",
+  body: `<nav class="crumb"><a href="/">올테스트</a> › 개인정보처리방침</nav>
+<h1>개인정보처리방침</h1>
+<section class="card prose">
+<p>올테스트(alltests.ai.kr, 이하 "사이트")는 이용자의 개인정보를 소중히 여기며, 「개인정보 보호법」 등 관련 법령을 지킵니다. 사이트는 회원가입이 없고, 이름·전화번호·이메일 같은 정보를 받지 않아요.</p>
+<h2>1. 기기에만 저장되는 정보</h2>
+<p>풀이 기록, 오답노트, 다시 보기 표시, 펜 필기, 화면 설정은 이용자의 브라우저 저장소(localStorage)에만 저장되고 사이트 서버로 보내지 않아요. 브라우저의 사이트 데이터를 지우면 함께 삭제돼요.</p>
+<h2>2. 이용자가 직접 남기는 정보 (수험생 이야기)</h2>
+<p>수험생 이야기에 글을 남기거나 반응(😵 🤔 😌 👍 🚨)을 누르면, 입력한 닉네임·글 내용·반응과 작성 시각, 그리고 브라우저에서 무작위로 만든 기기 식별값이 저장돼요. 기기 식별값은 본인 글 삭제와 중복 반응 방지에만 쓰여요. 저장은 Supabase(데이터베이스 서비스)를 이용해요. 글에 개인정보를 적지 말아 주세요. 신고가 쌓이거나 운영 원칙에 어긋나는 글은 숨길 수 있어요. 본인 글은 같은 기기에서 직접 지울 수 있고, 다른 삭제 요청은 <a href="/contact/">문의</a>로 받아요.</p>
+<h2>3. 방문 통계</h2>
+<p>어떤 화면이 몇 번 열렸는지, 처음에 어느 사이트에서 왔는지, 어떤 기능이 쓰였는지를 날짜별 횟수로만 셉니다. IP 주소, 쿠키, 기기 식별값, 풀이 기록은 보내지 않아요. 주소 뒤에 <code>?notrack=1</code>을 붙여 한 번 열면 그 브라우저는 더 이상 세지 않아요.</p>
+<h2>4. 광고와 쿠키</h2>
+<p>사이트는 Google AdSense 광고를 게재할 수 있어요. Google 등 제3자 광고 사업자는 쿠키를 사용해 이용자가 이 사이트나 다른 사이트를 방문한 기록을 바탕으로 광고를 보여 줄 수 있어요. Google의 광고 쿠키 사용으로 Google과 파트너는 이용자의 방문 기록에 맞는 광고를 제공할 수 있어요.</p>
+<ul><li>맞춤 광고는 <a href="https://adssettings.google.com/" rel="nofollow">Google 광고 설정</a>에서 끌 수 있어요.</li>
+<li>다른 광고 사업자의 맞춤 광고 쿠키는 <a href="https://www.aboutads.info/choices/" rel="nofollow">aboutads.info</a>에서 끌 수 있어요.</li>
+<li>Google의 데이터 사용 방식: <a href="https://policies.google.com/technologies/partner-sites" rel="nofollow">Google 파트너 사이트의 데이터 사용</a></li>
+<li>브라우저 설정에서 쿠키 저장을 거부할 수 있어요. 이 경우에도 기출 풀기는 그대로 쓸 수 있어요.</li></ul>
+<h2>5. 호스팅과 외부 서비스</h2>
+<p>사이트는 GitHub Pages와 Cloudflare Pages(문제지 PDF)에서 제공돼요. 이 서비스들은 보안과 운영을 위해 접속 기록(IP 주소 등)을 자체 정책에 따라 처리할 수 있어요. 글꼴과 수식 표시를 위해 jsDelivr CDN을 써요.</p>
+<h2>6. 보관 기간</h2>
+<p>수험생 이야기의 글과 반응은 이용자가 지우거나 삭제를 요청할 때까지 보관해요. 방문 통계는 개인을 알아볼 수 없는 횟수 자료라 별도 기한 없이 보관해요.</p>
+<h2>7. 이용자의 권리와 문의</h2>
+<p>이용자는 자신이 남긴 정보의 열람·삭제를 요청할 수 있어요. 개인정보 관련 문의와 요청은 아래로 보내 주세요.</p><ul>${contactHtml}</ul>
+<h2>8. 바뀌는 경우</h2>
+<p>이 방침이 바뀌면 이 페이지에 시행일과 함께 알려요.</p>
+<p class="tip">시행일: ${EFFECTIVE}</p>
+</section>`,
+});
+writePage("terms", {
+  title: "이용약관 | 올테스트",
+  description: "올테스트 이용 조건, 콘텐츠의 출처와 이용 범위, 책임의 한계를 안내합니다.",
+  body: `<nav class="crumb"><a href="/">올테스트</a> › 이용약관</nav>
+<h1>이용약관</h1>
+<section class="card prose">
+<h2>1. 서비스</h2><p>올테스트는 공개된 기출문제를 풀고 복습할 수 있는 무료 학습 서비스예요. 회원가입 없이 이용할 수 있고, 서비스 내용은 예고 없이 바뀌거나 중단될 수 있어요.</p>
+<h2>2. 콘텐츠의 출처와 이용</h2><p>문제와 정답의 저작권은 각 시행 기관에 있으며, 공개 조건(공공누리 등)에 따라 제공해요. 해설·출제 경향 분석·AI 모의고사 문항은 학습용으로 개인이 자유롭게 볼 수 있지만, 대량으로 복제해 다른 서비스에 다시 게시하는 것은 허용하지 않아요.</p>
+<h2>3. 정확성</h2><p>해설과 AI 모의고사 문항은 AI로 만들고 검수하지만 오류가 있을 수 있고, 공식 해설이 아니에요. 정답은 시행 기관의 최종(확정) 정답을 따르며, 시험 준비의 최종 판단은 공식 자료를 기준으로 해 주세요. 사이트 이용으로 생긴 결과에 대해 운영자는 법령이 허용하는 범위에서 책임지지 않아요.</p>
+<h2>4. 수험생 이야기</h2><p>욕설, 비방, 광고, 개인정보, 저작권 침해 글은 쓰지 말아 주세요. 이런 글은 알림 없이 숨기거나 지울 수 있어요. 글의 책임은 작성자에게 있어요.</p>
+<h2>5. 광고</h2><p>사이트에는 광고가 표시될 수 있어요. 광고 내용과 광고주 사이트의 거래는 각 광고주의 책임이에요. 시험을 푸는 화면에는 광고를 넣지 않아요.</p>
+<h2>6. 문의</h2><ul>${contactHtml}</ul>
+<p class="tip">시행일: ${EFFECTIVE}</p>
+</section>`,
+});
+writePage("contact", {
+  title: "문의 | 올테스트",
+  description: "올테스트 문의, 오류 제보, 저작권·게시 중단 요청 방법을 안내합니다.",
+  body: `<nav class="crumb"><a href="/">올테스트</a> › 문의</nav>
+<h1>문의</h1>
+<section class="card prose">
+<h2>연락처</h2><ul>${contactHtml}</ul>
+<h2>이렇게 보내 주시면 빨라요</h2><ul>
+<li><strong>정답·해설 오류</strong>: 문항 아래 🚨 정답 이상해요 버튼을 누르거나, 시험 이름·연도·과목·문항 번호를 적어 보내 주세요.</li>
+<li><strong>저작권·게시 중단 요청</strong>: 해당 페이지 주소와 권리 관계를 알려 주시면 확인 후 바로 조치해요.</li>
+<li><strong>수험생 이야기 글 삭제</strong>: 글이 있는 페이지 주소와 닉네임을 알려 주세요.</li>
+<li><strong>제휴·기타</strong>: 자유롭게 보내 주세요.</li></ul>
+<p>보통 며칠 안에 답해요.</p>
+</section>`,
+});
 
 // sitemap
 fs.writeFileSync(
