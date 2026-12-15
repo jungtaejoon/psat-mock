@@ -217,9 +217,9 @@ if (fs.existsSync(path.join(BANK, "families.json"))) {
       .map(([k, u]) => { const i = k.lastIndexOf("#"); const pid = k.slice(0, i); return { pid, no: Number(k.slice(i + 1)), u, y: YEAR.get(pid) }; })
       .filter((x) => x.y && d.units.some((u) => u.id === x.u));
     if (items.length < 60) continue;
-    const exams = {};
-    for (const k of Object.keys(uses)) { const [e, sb] = k.split("|"); (exams[e] ??= []).push(sb); }
-    TREND.push({ fam, units: d.units, items, exams });
+    const exams = {}, cnt = {};
+    for (const [k, v] of Object.entries(uses)) { const [e, sb] = k.split("|"); (exams[e] ??= []).push(sb); cnt[e] = (cnt[e] ?? 0) + v; }
+    TREND.push({ fam, units: d.units, items, exams, cnt });
   }
 }
 const trendOf = (examId) => TREND.filter((t) => t.exams[examId]);
@@ -629,10 +629,34 @@ for (const t of TREND) {
 ${examples ? `<section class="card prose"><h2>많이 나온 단원의 최근 기출</h2>${examples}</section>` : ""}
 <section class="card prose"><h2>이 분석은 이렇게 만들었어요</h2><p>시행 기관이 공개한 기출 문항마다 AI(Claude)가 단원을 붙이고, 올테스트가 연도별로 세어 계산했어요. 새 기출이 공개되면 매일 자동으로 다시 계산해요. 단원 구분은 올테스트가 정한 것이라 교재 목차와 다를 수 있고, 문항 하나가 여러 단원에 걸치면 가장 가까운 단원 하나로만 셌어요.</p></section>
 <div class="cta"><a class="btn" href="/#/x/${firstExam}/ai">${esc(EXAM.get(firstExam)?.name ?? "")} AI 모의고사 풀기</a>${Object.keys(t.exams).map((e) => `<a class="btn ghost" href="/${EXAM.get(e)?.seo ?? e}/">${esc(EXAM.get(e)?.name ?? e)} 기출 전체</a>`).join("")}</div>`;
+  // 앱의 "출제 경향" 탭이 읽는 JSON (dist/data/trend/<계열>.json)
+  fs.mkdirSync(path.join(DIST, "data", "trend"), { recursive: true });
+  fs.writeFileSync(
+    path.join(DIST, "data", "trend", `${t.fam}.json`),
+    JSON.stringify({
+      fam: t.fam, exams: examNames, subjects: subjNames, minY, maxY, n: N, recent: R >= 30 ? { from: recentFrom, n: R } : null, years: lastYears,
+      rows: rows.map((r) => ({ name: r.u.name, desc: r.u.desc ?? "", n: r.n, share: +f1(r.share), rshare: R >= 30 ? +f1(r.rshare) : null, byYear: r.byYear })),
+      examples: top3.map((r) => ({
+        unit: r.u.name,
+        items: [...r.mine].sort((a, b) => b.y - a.y || a.no - b.no).filter((x) => PAPER.has(x.pid)).slice(0, 3)
+          .map((x) => ({ url: `${PAPER.get(x.pid).url}#q${x.no}`, label: `${PAPER.get(x.pid).title.replace(" 기출문제 정답·해설", "")} ${x.no}번`, stem: stemFor(x.pid, x.no) })),
+      })),
+    }),
+  );
   writePage(`trend/${t.fam}`, { title: `${title} | 올테스트`, description: desc, body, pri: "0.7", freq: "weekly" });
   trendCards.push({ t, examNames, N, top: top3[0]?.u.name });
 }
 // 출제 경향 목록
+// 시험에 정해 둔 대표 과목 순서(예: 9급 국어·영어·한국사·헌법·행정법·행정학)를 먼저, 나머지는 문항 수 순
+const subjRank = (e, t) => {
+  const i = (e.subjects ?? []).findIndex((s) => s === t.fam || t.exams[e.id].some((x) => x === s || x.startsWith(s)));
+  return i < 0 ? 999 : i;
+};
+fs.mkdirSync(path.join(DIST, "data", "trend"), { recursive: true });
+fs.writeFileSync(
+  path.join(DIST, "data", "trend", "index.json"),
+  JSON.stringify(Object.fromEntries(CATALOG.exams.map((e) => [e.id, trendOf(e.id).sort((a, b) => subjRank(e, a) - subjRank(e, b) || b.cnt[e.id] - a.cnt[e.id]).map((t) => ({ fam: t.fam, n: t.cnt[e.id], subjects: t.exams[e.id] }))]).filter(([, v]) => v.length))),
+);
 {
   const byExam = CATALOG.exams
     .filter((e) => TREND.some((t) => t.exams[e.id]))

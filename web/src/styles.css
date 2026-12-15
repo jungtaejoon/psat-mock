@@ -1991,3 +1991,35 @@ button.tq-choice:focus-visible {
 .hits-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; }
 @media (max-width: 760px) { .hits-pair { grid-template-columns: 1fr; } }
 .ai-bank-hits { margin-top: 10px; background: none; border: 0; padding: 0; color: var(--brand); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+
+/* 출제 경향 탭 */
+.trend-lead{margin:4px 0 12px;color:var(--muted)}
+.trend-fams{margin-bottom:14px}
+.trend-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 12px}
+.trend-stat{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--brand-soft)}
+.trend-stat b{display:block;font-size:24px;line-height:1.1;color:var(--brand);letter-spacing:-.02em}
+.trend-stat span{display:block;font-size:12.5px;color:var(--muted);margin-top:4px;line-height:1.35}
+.trend-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}
+@media (max-width:640px){.trend-cards{grid-template-columns:1fr}}
+.trend-card{border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.trend-card h3{font-size:15px;margin:0 0 6px}
+.trend-card ol{margin:0;padding-left:1.3em}.trend-card li{margin:3px 0}
+.trend-delta{list-style:none;margin:0;padding:0}.trend-delta li{margin:4px 0}.trend-delta li span{color:var(--muted);font-size:13px;margin-left:4px}
+.trend-delta .up,.trend-table td.up{color:#d9480f;font-weight:700}
+.trend-delta .down,.trend-table td.down{color:var(--muted)}
+.trend-h{font-size:16px;margin:18px 0 8px}
+.trend-table{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+.trend-table table{border-collapse:collapse;width:100%;font-size:13.5px}
+.trend-table th,.trend-table td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:center;vertical-align:middle}
+.trend-table th{background:var(--brand-soft);font-weight:600;white-space:nowrap}
+.trend-table .l{text-align:left;min-width:170px}
+.trend-table td.l small{display:block;color:var(--muted);font-size:12px;line-height:1.4;margin-top:2px}
+.trend-table td.share{min-width:96px;text-align:left}
+.trend-table td.share .bar{display:block;height:7px;border-radius:4px;background:var(--brand);margin-bottom:3px}
+.trend-table td.share small{display:block;color:var(--muted);font-size:11.5px}
+.trend-table .yr{color:var(--muted);min-width:28px}
+.trend-note{font-size:12.5px;margin:8px 2px 0;line-height:1.5}
+.trend-ex h4{margin:10px 0 4px;font-size:14px}.trend-ex ul{margin:0;padding-left:1.2em}.trend-ex li{margin:3px 0;font-size:14px}
+.trend-more{margin:16px 0 4px}
+.trend{min-width:0;max-width:100%}
+.trend-pick{display:inline-flex;align-items:center;gap:6px;margin:-4px 0 14px}
