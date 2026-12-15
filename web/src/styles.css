@@ -2023,3 +2023,8 @@ button.tq-choice:focus-visible {
 .trend-more{margin:16px 0 4px}
 .trend{min-width:0;max-width:100%}
 .trend-pick{display:inline-flex;align-items:center;gap:6px;margin:-4px 0 14px}
+.trend-mix{background:var(--brand-soft);border-radius:10px;padding:8px 10px;margin:2px 0 8px;font-size:13px;line-height:1.5}
+.trend-mix strong{font-weight:600}.trend-mix .me{color:var(--brand);font-weight:800}
+.trend-mix small{display:block;color:var(--muted);font-size:12.5px;margin-top:3px}
+.trend-mix.compact{margin:-2px 0 8px}
+.trend-table td.up,.trend-table td.down{white-space:nowrap}

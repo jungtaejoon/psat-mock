@@ -5,6 +5,7 @@ import type { ExamDef } from "../exams";
  *  데이터는 배포 때 build-seo.mjs 가 만든 data/trend/*.json (검색용 /trend/<과목>/ 페이지와 같은 계산) */
 type FamRef = { fam: string; n: number; subjects: string[] };
 type Row = { name: string; desc: string; n: number; share: number; rshare: number | null; byYear: number[] };
+type Mix = { id: string; name: string; n: number }[];
 type Trend = {
   fam: string;
   exams: string[];
@@ -12,7 +13,8 @@ type Trend = {
   minY: number;
   maxY: number;
   n: number;
-  recent: { from: number; n: number } | null;
+  recent: { from: number; n: number; mix?: Mix | null } | null;
+  mix?: Mix | null;
   years: number[];
   rows: Row[];
   examples: { unit: string; items: { url: string; label: string; stem: string }[] }[];
@@ -97,6 +99,7 @@ export default function TrendTab({ exam }: { exam: ExamDef }) {
                 분석한 기출 문항
                 <br />
                 {data.minY}~{data.maxY}
+                {data.mix && <> · {data.mix.length}개 시험 합산</>}
               </span>
             </div>
             <div className="trend-stat">
@@ -129,6 +132,7 @@ export default function TrendTab({ exam }: { exam: ExamDef }) {
                   </small>
                 )}
               </h3>
+              {data.recent?.mix && <MixNote fam={data.fam} recent={data.recent} examId={exam.id} />}
               {!data.recent ? (
                 <p className="muted">최근 문항이 적어 따로 계산하지 않았어요.</p>
               ) : ups.length + downs.length === 0 ? (
@@ -151,6 +155,7 @@ export default function TrendTab({ exam }: { exam: ExamDef }) {
           </div>
 
           <h3 className="trend-h">단원별 출제 비중</h3>
+          {data.recent?.mix && <MixNote fam={data.fam} recent={data.recent} examId={exam.id} compact />}
           <div className="trend-table">
             <table>
               <thead>
@@ -197,7 +202,7 @@ export default function TrendTab({ exam }: { exam: ExamDef }) {
           </div>
           <p className="muted trend-note">
             오른쪽 숫자는 연도별 문항 수({data.years[0]}~{data.years[data.years.length - 1]}), ▲▼는 최근 3년 비중이 전체보다 1.5%p 이상
-            늘거나 줄어든 단원이에요. {data.exams.length > 1 && `${data.exams.join("·")} 기출을 함께 셌어요. `}
+            늘거나 줄어든 단원이에요. {data.mix && `${data.mix.map((m) => `${m.name} ${m.n}`).join(" · ")}문항을 함께 셌어요. `}
             단원은 AI(Claude)가 문항마다 붙이고 올테스트가 세어 계산했어요. 새 기출이 공개되면 매일 다시 계산해요.
           </p>
 
@@ -225,6 +230,31 @@ export default function TrendTab({ exam }: { exam: ExamDef }) {
             <a href={`/trend/${encodeURIComponent(data.fam)}/`}>공부 순서 제안까지 보기 →</a>
           </p>
         </>
+      )}
+    </div>
+  );
+}
+
+/** 여러 시험을 합쳐 센 과목: 최근 3년 문항이 어느 시험에서 왔는지 (지금 보는 시험이 0이면 따로 알려 줌) */
+function MixNote({ fam, recent, examId, compact }: { fam: string; recent: NonNullable<Trend["recent"]>; examId: string; compact?: boolean }) {
+  const mix = recent.mix!;
+  const mine = mix.find((m) => m.id === examId);
+  const has = mix.filter((m) => m.n > 0).map((m) => m.name);
+  return (
+    <div className={`trend-mix${compact ? " compact" : ""}`}>
+      <strong>
+        최근 3년 {fam} {recent.n}문항:{" "}
+        {mix.map((m, i) => (
+          <span key={m.id} className={m.id === examId ? "me" : ""}>
+            {i > 0 && " · "}
+            {m.name} {m.n}
+          </span>
+        ))}
+      </strong>
+      {!compact && mine && mine.n === 0 && (
+        <small>
+          {mine.name} 기출은 최근 3년 문항이 없어요. 아래 변화는 {has.join("·")} 기출 기준이라 {mine.name} 경향과 다를 수 있어요.
+        </small>
       )}
     </div>
   );

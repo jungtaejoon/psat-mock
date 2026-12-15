@@ -174,7 +174,7 @@ details{margin-top:8px;font-size:14px;color:var(--muted)}details pre{white-space
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px}.grid a{display:block;padding:8px 10px;background:var(--surface);border:1px solid var(--line);border-radius:8px;text-decoration:none;color:var(--ink)}
 footer{color:var(--muted);font-size:13px;margin-top:28px}footer .pol a{color:var(--muted)}
 .prose h2{margin:22px 0 6px}.prose p,.prose li{margin:0 0 .5em}.bar{display:inline-block;height:8px;border-radius:4px;background:var(--brand);vertical-align:middle;margin-right:6px}
-td.l,th.l{text-align:left}.tw table.trend{width:100%}.tw table.trend td.l{white-space:normal;min-width:170px}.tw table.trend td.l small{font-size:12px;line-height:1.45;display:block}td small{color:var(--muted)}.up{color:#d9480f;font-weight:700}.down{color:var(--muted)}
+td.l,th.l{text-align:left}.tw table.trend{width:100%}.tw table.trend td.l{white-space:normal;min-width:170px}.tw table.trend td.l small{font-size:12px;line-height:1.45;display:block}td small{color:var(--muted)}.up{color:#d9480f;font-weight:700}p.mix{background:var(--soft,#f1f4fb);border-radius:10px;padding:10px 12px;margin:10px 0}p.mix small{color:var(--muted)}.down{color:var(--muted)}
 .qt{margin:8px 0;font-size:15.5px}.qt p{margin:0 0 .45em}.qt .box{border:1px solid var(--ink);padding:8px 12px;margin:.5em 0}.qt .box-title{text-align:center}
 .qt p.item{padding-left:1.6em;text-indent:-1.6em}.qt .cap{font-size:13px;color:var(--muted)}.qt .right{text-align:right}
 .tw{overflow-x:auto;margin:.5em 0}.tw table{width:auto;margin:0 auto}.tw td{white-space:nowrap}
@@ -205,6 +205,7 @@ const PAPER = new Map(); // 문제지 id → {url, title, year} (출제 경향 �
 // ── 출제 경향: data/bank/units/<계열>.json (기출 문항마다 붙인 단원) + families.json (계열 ↔ 시험|과목)
 const BANK = path.join(ROOT, "..", "data", "bank");
 const YEAR = new Map(index.map((p) => [p.id, p.year]));
+const PEXAM = new Map(index.map((p) => [p.id, p.exam]));
 const TREND = []; // {fam, units, items:[{pid,no,u,y}], exams:{examId:[subjects]}}
 if (fs.existsSync(path.join(BANK, "families.json"))) {
   const fams = read(path.join(BANK, "families.json"));
@@ -214,7 +215,7 @@ if (fs.existsSync(path.join(BANK, "families.json"))) {
     const d = read(f);
     const all = { ...(d.inferred ?? {}), ...(d.items ?? {}) };
     const items = Object.entries(all)
-      .map(([k, u]) => { const i = k.lastIndexOf("#"); const pid = k.slice(0, i); return { pid, no: Number(k.slice(i + 1)), u, y: YEAR.get(pid) }; })
+      .map(([k, u]) => { const i = k.lastIndexOf("#"); const pid = k.slice(0, i); return { pid, no: Number(k.slice(i + 1)), u, y: YEAR.get(pid), e: PEXAM.get(pid) }; })
       .filter((x) => x.y && d.units.some((u) => u.id === x.u));
     if (items.length < 60) continue;
     const exams = {}, cnt = {};
@@ -579,6 +580,11 @@ for (const t of TREND) {
   const recentFrom = maxY - 2;
   const recent = t.items.filter((x) => x.y >= recentFrom);
   const N = t.items.length, R = recent.length;
+  // 여러 시험을 합쳐 센 과목: 시험별 문항 수 (최근 3년 변화가 어느 시험에서 왔는지 보이게)
+  const mixOf = (xs) => Object.keys(t.exams).map((e) => ({ id: e, name: EXAM.get(e)?.name ?? e, n: xs.filter((x) => x.e === e).length })).sort((a, b) => b.n - a.n);
+  const mixAll = mixOf(t.items), mixRecent = mixOf(recent);
+  const multi = mixAll.length > 1;
+  const mixText = (m) => m.map((x) => `${x.name} ${x.n}`).join(" · ");
   const lastYears = [...new Set(ys)].sort((a, b) => b - a).slice(0, 5).reverse();
   const rows = t.units
     .map((u) => {
@@ -604,6 +610,11 @@ for (const t of TREND) {
         : `최근 3년(${recentFrom}~${maxY}, ${R}문항)에도 단원별 비중은 전체 기간과 크게 다르지 않아요.`) +
       (downs.length ? ` 반대로 ${downs.map((r) => `${esc(r.u.name)}(${f1(r.share)}% → ${f1(r.rshare)}%)`).join(", ")}은 줄었어요.` : "")
     : `최근 3년 문항이 ${R}개뿐이라 최근 변화는 따로 계산하지 않았어요.`;
+  // 여러 시험 합산일 때: 최근 3년 문항이 어느 시험에서 왔는지 변화 문장 앞에 먼저
+  const zero = mixRecent.filter((x) => !x.n).map((x) => x.name);
+  const mixLine = multi && R >= 30
+    ? `<p class="mix"><strong>최근 3년 ${esc(t.fam)} ${R}문항: ${esc(mixText(mixRecent))}</strong>${zero.length ? `<br><small>${esc(zero.join("·"))} 기출은 최근 3년 문항이 없어, 아래 변화는 ${esc(mixRecent.filter((x) => x.n).map((x) => x.name).join("·"))} 기출 기준이에요.</small>` : ""}</p>`
+    : "";
   const examples = top3
     .map((r) => {
       const picks = [...r.mine].sort((a, b) => b.y - a.y || a.no - b.no).filter((x) => PAPER.has(x.pid)).slice(0, 3);
@@ -619,11 +630,11 @@ for (const t of TREND) {
   const firstExam = Object.keys(t.exams)[0];
   const body = `<nav class="crumb"><a href="/">올테스트</a> › <a href="/trend/">과목별 출제 경향</a> › ${esc(t.fam)}</nav>
 <h1>${esc(title)}</h1>
-<p class="lead">${esc(examNames.join(" · "))} · 기출 ${N.toLocaleString()}문항 · 단원 ${rows.length}개</p>
+<p class="lead">${multi ? esc(mixText(mixAll)) + "문항 · 합계" : esc(examNames.join(" · ")) + " ·"} 기출 ${N.toLocaleString()}문항 · 단원 ${rows.length}개</p>
 <section class="card prose"><h2>한눈에 보기</h2>
 <p>${esc(t.fam)}은(는) ${esc(examNames.join(", "))} 시험의 ${esc(subjNames.join("·"))} 과목에 나와요. 올테스트가 ${minY}~${maxY}년에 공개된 기출 ${N.toLocaleString()}문항을 ${rows.length}개 단원으로 나눠 세어 보니, 가장 많이 나온 단원은 ${top3.map((r) => `<strong>${esc(r.u.name)}</strong>(${f1(r.share)}%)`).join(", ")}이고 이 세 단원이 전체의 ${f1(top3share)}%를 차지했어요.</p>
-<p>${trendLine}</p></section>
-<section class="card prose"><h2>단원별 출제 비중</h2><p class="tip">오른쪽은 최근 ${lastYears.length}개 연도의 문항 수예요. ▲▼는 최근 3년 비중이 전체 기간보다 1.5%p 이상 늘거나 줄어든 단원이에요.</p>${table}</section>
+${mixLine}<p>${trendLine}</p></section>
+<section class="card prose"><h2>단원별 출제 비중</h2><p class="tip">오른쪽은 최근 ${lastYears.length}개 연도의 문항 수예요. ▲▼는 최근 3년 비중이 전체 기간보다 1.5%p 이상 늘거나 줄어든 단원이에요.${multi ? " 여러 시험의 기출을 합쳐 센 값이에요." : ""}</p>${mixLine}${table}</section>
 <section class="card prose"><h2>공부 순서 제안</h2><ol>${rows.slice(0, 6).map((r) => `<li><strong>${esc(r.u.name)}</strong> — 전체 ${f1(r.share)}%${r.delta >= 1.5 ? ", 최근 비중 증가" : ""}</li>`).join("")}</ol>
 <p>출제 비중이 큰 단원부터 기출을 풀고, 최근 비중이 늘어난 단원(▲)은 우선순위를 한 단계 올려 보세요. 비중이 작은 단원도 매년 1~2문항씩 나오는 경우가 많으니, 마지막에 기출로 한 번씩 확인하는 게 좋아요.</p></section>
 ${examples ? `<section class="card prose"><h2>많이 나온 단원의 최근 기출</h2>${examples}</section>` : ""}
@@ -634,7 +645,7 @@ ${examples ? `<section class="card prose"><h2>많이 나온 단원의 최근 기
   fs.writeFileSync(
     path.join(DIST, "data", "trend", `${t.fam}.json`),
     JSON.stringify({
-      fam: t.fam, exams: examNames, subjects: subjNames, minY, maxY, n: N, recent: R >= 30 ? { from: recentFrom, n: R } : null, years: lastYears,
+      fam: t.fam, exams: examNames, subjects: subjNames, minY, maxY, n: N, recent: R >= 30 ? { from: recentFrom, n: R, mix: multi ? mixRecent : null } : null, mix: multi ? mixAll : null, years: lastYears,
       rows: rows.map((r) => ({ name: r.u.name, desc: r.u.desc ?? "", n: r.n, share: +f1(r.share), rshare: R >= 30 ? +f1(r.rshare) : null, byYear: r.byYear })),
       examples: top3.map((r) => ({
         unit: r.u.name,
