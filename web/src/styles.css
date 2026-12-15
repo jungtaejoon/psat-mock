@@ -1971,3 +1971,23 @@ button.tq-choice:focus-visible {
   flex-wrap: wrap;
   gap: 6px;
 }
+
+/* AI 적중 */
+.ai-hits { margin: 12px 0; }
+.ai-hits-btn {
+  display: block; width: 100%; text-align: left; padding: 10px 12px; border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--brand) 35%, transparent); background: var(--brand-soft);
+  color: inherit; font: inherit; font-size: 14px; cursor: pointer;
+}
+.ai-hits ul, .hits-list { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 12px; }
+.ai-hits-meta { margin: 6px 0; font-size: 13px; color: var(--muted); }
+.ai-hit-badge {
+  margin: 10px 0; padding: 8px 12px; border-radius: 10px; font-size: 14px;
+  background: var(--brand-soft); border: 1px solid color-mix(in srgb, var(--brand) 35%, transparent);
+}
+.hits-empty { padding: 24px; border: 1px dashed var(--line); border-radius: 12px; color: var(--muted); }
+.hits-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.hits-table th, .hits-table td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: left; }
+.hits-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; }
+@media (max-width: 760px) { .hits-pair { grid-template-columns: 1fr; } }
+.ai-bank-hits { margin-top: 10px; background: none; border: 0; padding: 0; color: var(--brand); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }

@@ -52,6 +52,8 @@ export interface Question {
   /** AI 문제 은행 문항의 단원 id (과목 계열 단원 목록, data/bank) */
   unit?: string;
   retired?: string;
+  /** AI 문항: 만든 뒤 치러진 실제 시험에 비슷한 문제가 나옴 (pipeline/hits.py) */
+  hit?: { s: number; real: string; held: string };
   /** 선택지 ①~⑤ 의 클릭 영역 (r: regions 의 몇 번째 영역인지, 좌표는 PDF 페이지 기준). 못 찾은 문항은 없음 */
   choices?: ChoiceBox[];
 }

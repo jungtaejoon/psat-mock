@@ -7,6 +7,10 @@
 
 설계도(blueprint): 시험·계열·과목(트랙)의 번호(칸)마다 기출에서 그 번호에 나온 단원 분포.
   칸 s 의 가중치 = 그 칸에 나온 단원 수 + 0.5 × 이웃 칸(s±1) + 0.3 × 과목 전체 분포(비율) — 해마다 조금씩 밀리는 배치를 흡수.
+  기출은 최근 연도일수록 무겁게 센다 (한 해 전마다 × RECENCY) — 새 기출이 올라오면 바뀐 경향이 바로 설계도에 반영된다.
+  새 기출처럼 아직 단원 분류가 안 된 문항은 hits.py 가 가장 비슷한 기출로 추정한 단원(units 의 inferred)을 쓴다.
+예측력 되먹임: hits.py 가 새 기출 중 AI 문항이 못 맞힌 문항의 단원을 data/hits/learn.json 에 세고, prep 은 그 단원 수요를 키워 먼저 채운다.
+기출 복제 막기: accept 는 기존 기출과 유사도 hits.COPY 이상인 초안을 뺀다.
 시험지 뽑기(브라우저): 칸마다 설계도 가중치로 단원을 고르고, 같은 계열 은행에서 그 단원 문항을 안 푼 것 먼저 고른다.
   같은 시험에서 만든 문항을 조금 더 우선한다(난이도·문체). 단원 정보가 없으면 예전처럼 그 칸의 후보에서 고른다.
 부족분: 단원별 수요(모든 트랙 설계도 가중치의 합 × 칸 수 비중)에 비해 은행 문항이 적은 단원부터 채운다.
@@ -25,12 +29,23 @@ import mock_gen as mg  # noqa: E402
 from bank_families import DATA, ROOT, family_of  # noqa: E402
 
 UNITS = ROOT / "data" / "bank" / "units"
+LEARN = ROOT / "data" / "hits" / "learn.json"
+RECENCY = 0.85  # 한 해 전 기출의 무게
 OUT = DATA / "bank"
 
 
 def units_of(fam: str) -> dict:
     f = UNITS / f"{fam}.json"
     return json.loads(f.read_text()) if f.exists() else {"units": [], "items": {}}
+
+
+def all_items(u: dict) -> dict:
+    """분류된 단원 + hits.py 가 추정한 단원 (분류된 것이 우선)"""
+    return {**u.get("inferred", {}), **u["items"]}
+
+
+def years() -> dict[str, int]:
+    return {p["id"]: p["year"] for p in json.loads((DATA / "index.json").read_text())["papers"]}
 
 
 def past_papers() -> dict[tuple, list[str]]:
@@ -41,8 +56,15 @@ def past_papers() -> dict[tuple, list[str]]:
     return by
 
 
-def blueprint(t: dict, items: dict, past: list[str]) -> list[dict[str, float]]:
-    overall = collections.Counter(u for k, u in items.items() if k.split("#")[0] in past)
+def blueprint(t: dict, items: dict, past: list[str], yr: dict[str, int] | None = None) -> list[dict[str, float]]:
+    yr = yr or {}
+    top = max((yr.get(p, 0) for p in past), default=0)
+    age = {p: RECENCY ** max(top - yr.get(p, top), 0) for p in past}
+    overall: collections.Counter = collections.Counter()
+    for k, u in items.items():
+        pid = k.split("#")[0]
+        if pid in age:
+            overall[u] += age[pid]
     tot = sum(overall.values()) or 1
     out = []
     for s in range(1, t["slots"] + 1):
@@ -51,7 +73,7 @@ def blueprint(t: dict, items: dict, past: list[str]) -> list[dict[str, float]]:
             for d, f in ((0, 1.0), (-1, 0.5), (1, 0.5)):
                 u = items.get(f"{pid}#{s + d}")
                 if u:
-                    w[u] += f
+                    w[u] += f * age[pid]
         n = sum(w.values()) or 1
         mix = {u: w[u] / n + 0.3 * overall[u] / tot for u in set(w) | set(overall)}
         z = sum(mix.values()) or 1
@@ -72,6 +94,7 @@ def bank_papers(fam: str) -> list[dict]:
 def cmd_build(_a) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     past = past_papers()
+    yr = years()
     fams: dict[str, dict] = {}
     n_tr = 0
     for t in mg.tracks():
@@ -80,7 +103,7 @@ def cmd_build(_a) -> None:
         if not u["items"]:
             continue
         pids = past.get((t["exam"], t["group"], t["subject"]), [])
-        bp = blueprint(t, u["items"], pids)
+        bp = blueprint(t, all_items(u), pids, yr)
         (OUT / f"{t['paper']}.json").write_text(json.dumps(dict(fam=fam, slots=bp), ensure_ascii=False))
         n_tr += 1
         fams.setdefault(fam, dict(units={x["id"]: x["name"] for x in u["units"]}, papers=[]))
@@ -172,6 +195,9 @@ def cmd_prep(a) -> None:
     if not bps:
         sys.exit(f"{fam}: 설계도 없음 (build 먼저)")
     d, s = demand(fam), supply(fam)
+    miss = (json.loads(LEARN.read_text()) if LEARN.exists() else {}).get(fam, {})
+    for x in d:
+        d[x] *= 1 + 0.15 * min(miss.get(x, 0), 10)  # 최근 기출에서 못 맞힌 단원일수록 먼저 채운다
     tracks = {t["paper"]: t for t in mg.tracks()}
     plan, lines = {}, [f"# 문제 은행 [{fam}] 새 문항 {a.n}개", ""]
     sup = collections.Counter(s)
@@ -243,10 +269,16 @@ def cmd_accept(a) -> None:
     uf = UNITS / f"{fam}.json"
     u = units_of(fam)
     ok = 0
+    import hits  # noqa: PLC0415
+    copy = hits.copy_checker(fam)
     for k in sorted(drafts, key=int):
         d, v, pl = drafts[k], ver.get(k), plan[k]
         if not v or v.get("valid") is not True or v.get("answer") != d["answer"]:
             print(f"  탈락 {k}: {(v or {}).get('issue') or '검토 없음'} (초안 {d['answer']}, 검토 {(v or {}).get('answer')})"[:300])
+            continue
+        sim, src = copy({"stem": d.get("stem", ""), "choices": d.get("choices") or []})
+        if sim >= hits.COPY:
+            print(f"  탈락 {k}: 기출 복제 ({src}, 유사도 {sim:.2f})")
             continue
         t = tracks[pl["paper"]]
         mg.accept(t, pl["slot"], d, "claude-opus-5-5 (agent)", polished=True)

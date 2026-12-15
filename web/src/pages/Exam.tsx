@@ -8,6 +8,7 @@ import { setTrackExam, track } from "../track";
 import { ExplanationPanel, QuestionImage } from "../QuestionView";
 import Talk from "../talk/Talk";
 import AiFeedback, { isAiItem } from "../talk/AiFeedback";
+import { AiHitBadge, AiHitsFor } from "../hits";
 import type { Paper, Session } from "../types";
 
 function fmt(sec: number) {
@@ -328,6 +329,7 @@ export default function Exam({ id }: { id: string }) {
                 </div>
               )}
               {revealed && <ExplanationPanel item={item!} answer={q.answer} />}
+              {revealed && (paper?.ai ? <AiHitBadge hit={q.hit} /> : <AiHitsFor paperId={item!.paperId} no={item!.no} />)}
               {/* 연습 모드에서만, 정답을 확인한 뒤에 (실전 모드에는 넣지 않는다) */}
               {revealed && isAiItem(item!.paperId) && <AiFeedback paperId={item!.paperId} no={item!.no} />}
               {revealed && <Talk key={`${item!.paperId}:${item!.no}`} target={`q:${item!.paperId}:${item!.no}`} title="이 문제 이야기" />}

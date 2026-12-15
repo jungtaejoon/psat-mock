@@ -7,6 +7,7 @@ import { navigate } from "../router";
 import { ExplanationPanel, QuestionImage } from "../QuestionView";
 import Talk, { useTalkVisible } from "../talk/Talk";
 import AiFeedback, { isAiItem } from "../talk/AiFeedback";
+import { AiHitBadge, AiHitsFor } from "../hits";
 import { HotQuestions } from "../talk/Feed";
 import { AdSlot, SupportCoffee } from "../monetization";
 import SlopAd from "../SlopAd";
@@ -199,6 +200,7 @@ export default function Result({ id }: { id: string }) {
                     choice={{ selected: r.mine, correct: r.q.answer }}
                   />
                   <ExplanationPanel item={r.ref} answer={r.q.answer} />
+                  {r.paper.ai ? <AiHitBadge hit={r.q.hit} /> : <AiHitsFor paperId={r.ref.paperId} no={r.ref.no} />}
                   {isAiItem(r.ref.paperId) && <AiFeedback paperId={r.ref.paperId} no={r.ref.no} />}
                   <Talk target={`q:${r.ref.paperId}:${r.ref.no}`} title="이 문제 이야기" />
                 </div>

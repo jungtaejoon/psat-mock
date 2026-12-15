@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { navigate } from "../router";
 import { getExam } from "../exams";
+import { loadHits } from "../hits";
 
 interface Ix {
   total: number;
@@ -12,7 +13,9 @@ const PICK = ["gong9", "gong7", "local", "psat", "realtor", "social1", "tax", "l
 
 export default function AiBankBanner() {
   const [ix, setIx] = useState<Ix | null>(null);
+  const [hitN, setHitN] = useState(0);
   useEffect(() => {
+    loadHits().then((h) => setHitN(h?.history.length ?? 0));
     fetch("./data/mock/index.json", { cache: "no-cache" })
       .then((r) => (r.ok ? r.json() : null))
       .then(setIx)
@@ -38,6 +41,11 @@ export default function AiBankBanner() {
           </button>
         ))}
       </div>
+      {hitN > 0 && (
+        <button type="button" className="ai-bank-hits" onClick={() => navigate("/hits")}>
+          🎯 AI가 시험 전에 낸 문제, 실제로 나왔을까? 적중 기록 보기 →
+        </button>
+      )}
     </section>
   );
 }
