@@ -28,6 +28,8 @@ export interface TextItem {
   choices: string[];
   /** 그림 id → data 폴더 안 경로 */
   figs: Record<string, string>;
+  /** 원본 PDF 에 잘린 곳이 있어 (HWP 변환) 텍스트로만 보여 주는 문항 */
+  only?: boolean;
 }
 
 export interface Region {

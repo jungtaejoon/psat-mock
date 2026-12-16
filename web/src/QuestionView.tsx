@@ -187,7 +187,7 @@ export function QuestionImage({
     );
   }, [item.paperId, item.no]);
 
-  const asText = !!(data?.text && (mode === "text" || data.paper.ai));
+  const asText = !!(data?.text && (mode === "text" || data.paper.ai || data.text.only));
   // 원본 PDF 와 텍스트는 글자 위치가 달라 필기를 따로 둔다
   const ink = useInk(`${item.paperId}#${item.no}:${asText ? "text" : "pdf"}`);
   useEffect(() => {
@@ -210,10 +210,10 @@ export function QuestionImage({
     <div className="qimg" ref={box}>
       {error && <div className="render-error">{error}</div>}
       {!data && !error && <div className="skeleton" />}
-      {data && (withInk || (data.text && !data.paper.ai)) && (
+      {data && (withInk || (data.text && !data.paper.ai && !data.text.only)) && (
         <div className="q-tools">
           {withInk && <InkBar ink={ink} />}
-          {data.text && !data.paper.ai && (
+          {data.text && !data.paper.ai && !data.text.only && (
             <div className="view-toggle" role="group" aria-label="문제 보기 방식">
               <button type="button" aria-pressed={mode === "pdf"} onClick={() => setMode("pdf")}>
                 원본 PDF
