@@ -2,7 +2,7 @@
 
   python pipeline/check_explanations.py
 
-- 형식: 문항 수, choices 5개, 필수 필드
+- 형식: 문항 수, choices 개수(선택지 수와 같음), 필수 필드
 - 정답 모순: 해설 본문이 '정답은 ③' 처럼 공식 정답과 다른 번호를 주장하는 경우
 - 다른 문항 해설: 해설 글이 자기 문항보다 같은 문제지의 다른 문항 텍스트와 더 많이 겹치는 경우가
   한 문제지에 3개 이상이면 (공통 지문 때문에 1~2개는 정상) 문제지 전체를 의심
@@ -20,7 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "web" / "public" / "data"
 C = "①②③④⑤"
-KEY_DOUBT = re.compile(r"책형|meta\.json|정답 ?표기|제공 정답|정답표|공식 정답과 (?:다르|불일치)")
+KEY_DOUBT = re.compile(r"(?<!정)책형|meta\.json|정답 ?표기|제공 정답|정답표|공식 정답과 (?:다르|불일치)")
 
 
 def grams(s: str) -> set[str]:
@@ -44,10 +44,11 @@ def main() -> int:
         swapped = []
         for k in keys:
             e, q = d[k], qs[int(k)]
-            if not (isinstance(e.get("choices"), list) and len(e["choices"]) == 5 and e.get("explanation") and "key_point" in e):
+            nch = len(q.get("choices") or []) or paper.get("choices") or 5
+            if not (isinstance(e.get("choices"), list) and len(e["choices"]) in (0, nch) and e.get("explanation") and "key_point" in e):
                 msgs.append(f"{k}번 형식 오류")
                 continue
-            if len(q["answer"]) < 5:
+            if len(q["answer"]) < nch:
                 txt = e["explanation"]
                 claims = set(re.findall(r"정답[은는이:]?\s*([①②③④⑤])", txt)) | set(
                     re.findall(r"([①②③④⑤])[^\n.]{0,6}(?:이 정답|가 정답)", txt))

@@ -76,13 +76,16 @@ const esc = (s) =>
   );
 const read = (p) => JSON.parse(fs.readFileSync(p, "utf8"));
 
+/** 한 줄 안의 **굵게** 만 허용 */
+const bold = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+
 /** 해설 마크업: **굵게**, "- " 목록, 줄바꿈만 허용 */
 function md(text) {
   const out = [];
   let list = null;
   for (const raw of String(text ?? "").split("\n")) {
     const line = raw.trim();
-    const inline = esc(line).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+    const inline = bold(line);
     if (line.startsWith("- ")) {
       list ??= [];
       list.push(`<li>${inline.slice(2)}</li>`);
@@ -315,8 +318,8 @@ ${
   e
     ? `
 ${md(e.explanation)}
-<ol class="ch">${e.choices.map((c, i) => `<li${q.answer.includes(i + 1) ? ' class="ok"' : ""}>${CIRCLED[i]} ${esc(c)}</li>`).join("")}</ol>
-${e.tip ? `<p class="tip">⏱ ${esc(e.tip)}</p>` : ""}`
+<ol class="ch">${e.choices.map((c, i) => `<li${q.answer.includes(i + 1) ? ' class="ok"' : ""}>${CIRCLED[i]} ${bold(c)}</li>`).join("")}</ol>
+${e.tip ? `<p class="tip">⏱ ${bold(e.tip)}</p>` : ""}`
     : `<p class="tip">이 문항의 해설은 준비 중이에요.</p>`
 }
 ${!t && spacedOk(raw) ? `<details><summary>문항 원문 텍스트</summary><pre>${esc(raw)}</pre></details>` : ""}

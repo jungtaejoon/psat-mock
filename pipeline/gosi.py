@@ -307,6 +307,12 @@ KEEP_PLAIN_ID = {
 # 같은 시험 코드 안에 따로 치른 시험이 섞여 있으면 정답 게시물 번호로 갈라 계열을 나눈다: 게시물 → (주소 꼬리, 계열 이름)
 EXTRA_ROUND = {"3322": ("추가", "지방직 9급 추가선발")}  # 2017-12-16 추가선발 (6월 시험과 다른 문제)
 
+# 최종정답 발표 뒤에 바뀐 정답 (목록·정답표에는 옛 정답이 그대로 있다): 문제지 → {문항: 정답}
+LATER_FIX = {
+    # 2019-09-16 인사혁신처가 '정답 없음'으로 정정 (불합격 처분 취소 판결 확정, 98명 추가 합격)
+    "local-2017-33-한국사-추가": {5: [1, 2, 3, 4]},
+}
+
 # 목록에 확정정답 게시물이 연결돼 있지 않은 시험: (시험 코드, 연도) → 확정정답 게시물
 MISSING_FINAL = {("33", "2025"): "4742"}  # "2025년도 지방공무원 9급 등 … 최종정답 공개" (2025-06-30)
 
@@ -382,7 +388,7 @@ def build(exam_id: str, only: str | None = None, rebuild: bool = False, since: i
                 problems.append(f"{year} {subject}: 문항 나누기 실패 ({ex})")
                 continue
             for q in qs:
-                q["answer"] = answers[q["no"] - 1]
+                q["answer"] = LATER_FIX.get(pid, {}).get(q["no"]) or answers[q["no"] - 1]
             pdf_id = f"{exam_id}-{hashlib.sha1(src.read_bytes()).hexdigest()[:12]}"
             pdfutil.copy_compressed(src, OUT / "pdf" / f"{pdf_id}.pdf")
             paper = dict(id=pid, exam=exam_id, group=group, year=year,

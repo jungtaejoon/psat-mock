@@ -280,21 +280,30 @@ export function QuestionImage({
   );
 }
 
+/** 한 줄 안의 **굵게** 만 처리 */
+function Bold({ text }: { text: string }) {
+  return (
+    <>
+      {text
+        .split(/(\*\*[^*]+\*\*)/g)
+        .map((seg, j) =>
+          seg.startsWith("**") && seg.endsWith("**") ? (
+            <strong key={j}>{seg.slice(2, -2)}</strong>
+          ) : (
+            seg
+          ),
+        )}
+    </>
+  );
+}
+
 function Rich({ text }: { text: string }) {
   // **굵게** 와 줄바꿈만 처리
   return (
     <>
       {text.split("\n").map((line, i) => (
         <p key={i}>
-          {line
-            .split(/(\*\*[^*]+\*\*)/g)
-            .map((seg, j) =>
-              seg.startsWith("**") && seg.endsWith("**") ? (
-                <strong key={j}>{seg.slice(2, -2)}</strong>
-              ) : (
-                seg
-              ),
-            )}
+          <Bold text={line} />
         </p>
       ))}
     </>
@@ -348,19 +357,19 @@ export function ExplanationPanel({
           )}
           {ex && (
             <>
-              <div className="kp">💡 {ex.key_point}</div>
+              <div className="kp">💡 <Bold text={ex.key_point} /></div>
               <Rich text={ex.explanation} />
               {ex.choices?.length > 0 && answer.length < ex.choices.length && (
                 <ol className="choices">
                   {ex.choices.map((c, i) => (
                     <li key={i} className={answer.includes(i + 1) ? "ok" : ""}>
                       <span className="num">{CIRCLED[i]}</span>
-                      <span>{c}</span>
+                      <span><Bold text={c} /></span>
                     </li>
                   ))}
                 </ol>
               )}
-              {ex.tip && <div className="tip">⏱ {ex.tip}</div>}
+              {ex.tip && <div className="tip">⏱ <Bold text={ex.tip} /></div>}
               <div className="ai-note">
                 {item.paperId.startsWith("ai-") ? "AI가 만든 문항과 해설입니다. 공식 정답이 아니며 오류가 있을 수 있습니다." : "AI가 작성한 해설입니다. 정답은 시험 시행기관의 공식 발표 기준입니다."}
               </div>
