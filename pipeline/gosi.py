@@ -147,6 +147,14 @@ def _attachments(pst_id: str) -> list[tuple[str, bytes]]:
     return out
 
 
+def _table_subject(t: str) -> str:
+    """정답표 과목 칸이 여러 줄이라 괄호 설명이 이름에 붙은 것을 떼어 낸다
+    ('회계학' + '(회계원리, 원가회계 및' + '정부회계 포함)' → '회계학', '행정학개론' + '(지방행정 포함)' → '행정학개론')"""
+    if re.fullmatch(r"(회계학.*)?정부회계\S*포함", t):
+        return "회계학"
+    return re.sub(r"지방행정포함$", "", t)
+
+
 def _norm_subject(t: str) -> str:
     """과목명 비교용: 괄호 설명·공백·가운뎃점 제거 ('인사ㆍ조직론' = '인사·조직론', '국어(지역인재9급)' → '국어')"""
     return re.sub(r"[^0-9A-Za-z가-힣]", "", re.sub(r"\(.*?\)", "", t))
@@ -194,6 +202,32 @@ def _rows(toks: list[str]) -> list[dict]:
     return out
 
 
+def _rows_by_position(doc) -> list[dict]:
+    """글자 순서가 표 순서와 다른 정답표(2014 지방9급: 숫자가 먼저, 과목명이 뒤에 몰려 나온다)를 위치로 읽는다.
+    책형 글자(A·C)가 있는 줄마다 오른쪽 숫자 20개를 모으고, 이어진 두 책형 줄 사이 높이에 있는 왼쪽 글자를 과목명으로 쓴다."""
+    out: list[dict] = []
+    for page in doc:
+        cells = []
+        for b in page.get_text("dict")["blocks"]:
+            for ln in b.get("lines", []):
+                t = "".join(sp["text"] for sp in ln["spans"]).strip()
+                if t:
+                    x0, y0, x1, y1 = ln["bbox"]
+                    cells.append(((x0 + x1) / 2, (y0 + y1) / 2, t))
+        marks = sorted((y, x, t) for x, y, t in cells if re.fullmatch(r"[A-Z]", t))
+        rows = []
+        for y, x, t in marks:
+            ans = [v for cx, v in sorted((cx, v) for cx, cy, v in cells if cx > x and abs(cy - y) < 5) if re.fullmatch(r"[1-5](\s*,\s*[1-5])*", v)]
+            rows.append((y, x, t, ans))
+        for (y1, x, b1, a1), (y2, _, b2, a2) in zip(rows[::2], rows[1::2]):
+            gap = (y2 - y1) / 2 + 1
+            name = _norm_subject("".join(t for _, t in sorted((cy, t) for cx, cy, t in cells if cx < x and y1 - gap < cy < y2 + gap and not re.fullmatch(r"\d+|[A-Z]", t))))
+            if not name or b1 == b2 or len(a1) != 20 or len(a2) != 20:
+                return []  # 하나라도 짝이 안 맞으면 읽지 않는다
+            out += [dict(subject=name, booklet=b, answers=[[int(v) for v in re.findall(r"[1-5]", c)] for c in a]) for b, a in ((b1, a1), (b2, a2))]
+    return out
+
+
 def answer_table(pst_id: str) -> list[dict]:
     """확정정답 게시물 정답표(PDF, 글자가 깨졌으면 HWP) → [{subject, booklet, answers}]"""
     if pst_id in _table_cache:
@@ -202,6 +236,7 @@ def answer_table(pst_id: str) -> list[dict]:
 
     out: list[dict] = []
     for kind, data in _attachments(pst_id):
+        doc = None
         try:
             if kind == "pdf":
                 doc = fitz.open(stream=data, filetype="pdf")
@@ -211,13 +246,13 @@ def answer_table(pst_id: str) -> list[dict]:
                 toks = hwp_tokens(data)
         except Exception:  # noqa: BLE001
             continue
-        if "정답" not in "".join(toks[:8]):
+        if "정답" not in "".join(toks[:8]) and toks[:3] != ["연번", "과목명", "책형"]:
             continue  # 문제지 첨부는 건너뛴다
         # 한 게시물에 정답표가 여럿일 수 있다 (2014 지방직: '지방7급 등' 표와 '방재안전직 9급' 표에 국어·영어·한국사가 모두 있다).
         # 표 제목을 행에 남겨 두고, 같은 표의 PDF·HWP 중복만 거른다
-        title = next((t for t in toks[:8] if "정답" in t), "")
+        title = next((t for t in toks[:8] if "정답" in t), "") or next((t for t in toks if "정답표" in t), "")
         seen = {(x["subject"], x["booklet"], x["title"]) for x in out}
-        out += [dict(r, title=title) for r in _rows(toks) if (r["subject"], r["booklet"], title) not in seen]
+        out += [dict(r, title=title, subject=_table_subject(r["subject"])) for r in (_rows_by_position(doc) if doc and toks[:3] == ["연번", "과목명", "책형"] else _rows(toks)) if (r["subject"], r["booklet"], title) not in seen]
     _table_cache[pst_id] = out
     return out
 
@@ -259,6 +294,7 @@ def _grade(sbjct_nm: str) -> str | None:
     return g.group(0) if g else None
 
 
+# 괄호 설명만 다르고 급수가 같은 과목('행정학개론' / '행정학개론(지방행정포함)', 회계학 두 가지)은 문제가 같아 하나만 만든다.
 # 같은 해·같은 시험에 이름이 같은 과목이 급수별로 따로 있으면(2014 지방직 국어·영어·한국사: 7급 등 / 9급) 주소가 겹친다.
 # 겹치면 급수를 주소와 과목명에 붙인다. 이미 공개된 주소는 그대로 둔다 (아래 과목은 급수 없는 주소를 계속 쓴다).
 KEEP_PLAIN_ID = {
@@ -266,6 +302,13 @@ KEEP_PLAIN_ID = {
     "local-2014-34-영어": "영어(지방7급등)",
     "local-2014-34-한국사": "한국사(지방7급등)",
 }
+
+
+# 같은 시험 코드 안에 따로 치른 시험이 섞여 있으면 정답 게시물 번호로 갈라 계열을 나눈다: 게시물 → (주소 꼬리, 계열 이름)
+EXTRA_ROUND = {"3322": ("추가", "지방직 9급 추가선발")}  # 2017-12-16 추가선발 (6월 시험과 다른 문제)
+
+# 목록에 확정정답 게시물이 연결돼 있지 않은 시험: (시험 코드, 연도) → 확정정답 게시물
+MISSING_FINAL = {("33", "2025"): "4742"}  # "2025년도 지방공무원 9급 등 … 최종정답 공개" (2025-06-30)
 
 
 def build(exam_id: str, only: str | None = None, rebuild: bool = False, since: int = 0) -> None:
@@ -278,7 +321,10 @@ def build(exam_id: str, only: str | None = None, rebuild: bool = False, since: i
         all_rows = rows_of(test_cd)
         names: dict[tuple, set] = {}
         for r in all_rows:
-            names.setdefault((r["enfcYr"], re.sub(r"\(.*?\)", "", r["sbjctNm"]).strip()), set()).add(r["sbjctNm"])
+            if not r.get("cfmtnAnswRlsPstId"):
+                r["cfmtnAnswRlsPstId"] = MISSING_FINAL.get((test_cd, r["enfcYr"]))
+            names.setdefault((r["enfcYr"], re.sub(r"\(.*?\)", "", r["sbjctNm"]).strip()), set()).update(filter(None, [_grade(r["sbjctNm"])]))
+        done: set[str] = set()  # 이번 실행에서 만든 주소 (책형만 다른 행, 이름만 다르고 문제가 같은 과목은 첫 행만)
         for r in all_rows:
             if only and only not in r["sbjctNm"]:
                 continue
@@ -286,6 +332,8 @@ def build(exam_id: str, only: str | None = None, rebuild: bool = False, since: i
             grade = _grade(r["sbjctNm"]) if len(names[(r["enfcYr"], subject)]) > 1 else None
             if subject.endswith("영역"):
                 continue  # 7급 PSAT(언어논리·자료해석·상황판단)은 PSAT 시험에 이미 있다
+            if test_cd == "33" and subject == "지역사회간호학":
+                continue  # 2014~2019: '지역사회간호'와 문제·정답이 같은 문제지
             year = int(r["enfcYr"])
             if year < since:
                 continue
@@ -295,7 +343,10 @@ def build(exam_id: str, only: str | None = None, rebuild: bool = False, since: i
                 subject = f"{subject}({grade})"
                 if KEEP_PLAIN_ID.get(pid) != r["sbjctNm"]:
                     pid = f"{pid}-{grade}"
-            if not rebuild and (OUT / "papers" / f"{pid}.json").exists():
+            tail, group = EXTRA_ROUND.get(str(r.get("cfmtnAnswRlsPstId")), ("", exam.get("groupOf", {}).get(test_cd) or exam["name"]))
+            if tail:
+                pid = f"{pid}-{tail}"
+            if pid in done or (not rebuild and (OUT / "papers" / f"{pid}.json").exists()):
                 continue
             if year < 2014 and exam.get("minYear", 2014) >= 2014:
                 continue
@@ -334,10 +385,11 @@ def build(exam_id: str, only: str | None = None, rebuild: bool = False, since: i
                 q["answer"] = answers[q["no"] - 1]
             pdf_id = f"{exam_id}-{hashlib.sha1(src.read_bytes()).hexdigest()[:12]}"
             pdfutil.copy_compressed(src, OUT / "pdf" / f"{pdf_id}.pdf")
-            paper = dict(id=pid, exam=exam_id, group=r.get("testNm") and exam.get("groupOf", {}).get(test_cd) or exam["name"], year=year,
+            paper = dict(id=pid, exam=exam_id, group=group, year=year,
                          subject=subject, exams=[r.get("testNm") or exam["name"]], booklet=booklet, answersFinal=final,
                          choices=exam["choices"], pdf=pdf_id, **meta, questions=qs)
             (OUT / "papers" / f"{pid}.json").write_text(json.dumps(paper, ensure_ascii=False))
+            done.add(pid)
             made += 1
     for p in problems:
         print("  !", p)

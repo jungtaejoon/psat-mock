@@ -22,6 +22,8 @@ interface ExamJson {
   subjects?: string[];
   /** 시험 계열(그룹) 표시 순서. 없으면 데이터에 나온 순서 */
   groups?: string[];
+  /** 계열의 화면 이름이 데이터 값과 다를 때 (데이터 값은 댓글·AI 문항 주소에 쓰여 바꾸지 않는다) */
+  groupLabels?: Record<string, string>;
   /** 실전 제한 시간 규칙: "psat" 이면 PSAT 규칙, 아니면 문항당 secPerQuestion 초 */
   timeRule?: "psat";
   secPerQuestion?: number;
@@ -81,6 +83,15 @@ export function groupOf(
     p.group ??
     (examOf(p).id === "psat" ? psatGroup(p.exams) : (p.exams[0] ?? ""))
   );
+}
+
+/** 계열의 화면 이름 */
+export function groupLabel(exam: Pick<ExamDef, "groupLabels">, group: string): string {
+  return exam.groupLabels?.[group] ?? group;
+}
+/** 문제지의 계열 화면 이름 */
+export function groupNameOf(p: Pick<PaperMeta, "exam" | "group" | "exams">): string {
+  return groupLabel(examOf(p), groupOf(p));
 }
 
 /** 선택지 수 */

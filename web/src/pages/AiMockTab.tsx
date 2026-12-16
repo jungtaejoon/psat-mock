@@ -161,7 +161,7 @@ export default function AiMockTab({ exam, mode }: { exam: ExamDef; mode: Mode })
           const ready = ts.filter(okOf);
           return (
             <section key={g} className="ai-group">
-              {groups.length > 1 && <h3>{g}</h3>}
+              {groups.length > 1 && <h3>{exam.groupLabels?.[g] ?? g}</h3>}
               <div className="ai-subjects">
                 {ts.map((t) => {
                   const ok = okOf(t);
@@ -187,7 +187,7 @@ export default function AiMockTab({ exam, mode }: { exam: ExamDef; mode: Mode })
                   <button
                     className="btn primary subj"
                     disabled={!!busy}
-                    onClick={() => go(ready, `${exam.name} AI 모의고사 ${g} 전 과목`)}
+                    onClick={() => go(ready, `${exam.name} AI 모의고사 ${exam.groupLabels?.[g] ?? g} 전 과목`)}
                   >
                     전 과목
                     <small>{ready.reduce((n, t) => n + t.slots, 0)}문항</small>

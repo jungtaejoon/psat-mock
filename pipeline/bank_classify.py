@@ -60,8 +60,12 @@ def questions(fam: str, ai: bool = False) -> list[dict]:
                 continue
             t = text.get(str(q["no"]))
             stem = plain(t["stem"]) if t else plain(q.get("text", ""))
+            kp = (expl.get(str(q["no"])) or {}).get("key_point", "")
+            if not kp and t:
+                stem += " / " + " / ".join(plain(c) for c in t.get("choices") or [])
+            # 해설 요점이 없으면 선택지까지 봐야 단원을 알 수 있다 (PDF 에서 뽑은 글자에는 선택지가 이어져 있다)
             out.append(dict(key=f"{p['id']}#{q['no']}", exam=p.get("exam") or "psat", year=p["year"], no=q["no"],
-                            kp=(expl.get(str(q["no"])) or {}).get("key_point", ""), stem=stem[:90],
+                            kp=kp, stem=stem[: 90 if kp else 280],
                             kind=kind_of(t["stem"] if t else q.get("text", ""))))
     return out
 

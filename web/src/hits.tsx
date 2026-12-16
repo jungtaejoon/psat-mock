@@ -7,7 +7,7 @@
 import { useEffect, useState } from "react";
 import { QuestionImage } from "./QuestionView";
 import { loadIndex, loadPaper } from "./data";
-import { getExam, groupOf } from "./exams";
+import { getExam, groupNameOf } from "./exams";
 import { navigate } from "./router";
 import type { PaperMeta } from "./types";
 
@@ -119,7 +119,7 @@ export function HitsPage() {
   }, []);
   const name = (id: string) => {
     const p = meta.get(id);
-    return p ? `${p.year} ${getExam(p.exam ?? "psat")?.name ?? ""} ${groupOf(p)} ${p.subject}` : id;
+    return p ? `${p.year} ${getExam(p.exam ?? "psat")?.name ?? ""} ${groupNameOf(p)} ${p.subject}` : id;
   };
   const hist = ix?.history ?? [];
   const top = (ix?.top ?? []).filter((t) => t.s >= 0.6);

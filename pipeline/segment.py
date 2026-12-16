@@ -234,8 +234,8 @@ def segment(pdf_path: Path, n_questions: int, n_choices: int = 5, first: int = 1
             # 과목 제목 줄(가운데 정렬·상자 안일 수 있음): 앞 문항을 여기서 끊는다
             tt = t.replace(" ", "")
             alone = not any(abs(r2.y0 - r.y0) < 3 and r2 is not r for r2, _ in ordered)  # 본문 속 법령 이름(형사소송법 제6조…)과 구별
-            # 물음 줄('행정소송법상의 규정은?')은 과목 이름으로 시작해도 제목이 아니다
-            if marks and (HEAD_RE.match(t) or (alone and "?" not in tt and any(tt.startswith(h) and len(tt) <= len(h) + 8 for h in heads))):
+            # 물음 줄('행정소송법상의 규정은?')이나 마침표로 끝나는 본문 줄('지적측량을 말한다.')은 과목 이름으로 시작해도 제목이 아니다
+            if marks and (HEAD_RE.match(t) or (alone and "?" not in tt and not tt.endswith(".") and any(tt.startswith(h) and len(tt) <= len(h) + 8 for h in heads))):
                 marks.append((ci, r.y0 - 6, "h", None))  # 제목 상자 윗선까지 피한다
                 continue
             # 수식이 든 줄은 키가 커서 '문' 과 윗선이 어긋난다 → '문' 이 그 줄 높이 안에 들어오면 같은 줄로 본다

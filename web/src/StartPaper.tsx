@@ -1,7 +1,7 @@
 /** #/start/<paperId>/<exam|practice> — 검색 페이지(/psat/...)에서 문제지 하나를 바로 시작한다 */
 import { useEffect, useState } from "react";
 import { loadIndex } from "./data";
-import { examOf, groupOf, timeLimitOf } from "./exams";
+import { examOf, groupNameOf, timeLimitOf } from "./exams";
 import { newSession } from "./store";
 import { navigate } from "./router";
 import type { Mode } from "./types";
@@ -27,7 +27,7 @@ export default function StartPaper({
       }));
       const s = newSession({
         exam: exam.id,
-        title: `${p.year} ${groupOf(p)} ${p.subject}`,
+        title: `${p.year} ${groupNameOf(p)} ${p.subject}`,
         mode,
         items,
         timeLimitSec: mode === "exam" ? timeLimitOf(exam, items.length) : 0,

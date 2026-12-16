@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CIRCLED, answerLabel, loadPaper, pdfUrl } from "../data";
-import { choicesOf, groupOf } from "../exams";
+import { choicesOf, groupNameOf } from "../exams";
 import { prefetchPdf } from "../pdf";
 import { getSession, markedItems, saveSession, toggleMark } from "../store";
 import { navigate } from "../router";
@@ -248,7 +248,7 @@ export default function Exam({ id }: { id: string }) {
             </span>
             {paper && (
               <span className="q-src">
-                {paper.ai ? `AI 모의고사 ${groupOf(paper)} ${paper.subject}` : `${paper.year} ${groupOf(paper)} ${paper.subject} ${q?.orig ?? item!.no}번`}
+                {paper.ai ? `AI 모의고사 ${groupNameOf(paper)} ${paper.subject}` : `${paper.year} ${groupNameOf(paper)} ${paper.subject} ${q?.orig ?? item!.no}번`}
                 {!paper.answersFinal && " (가답안)"}
               </span>
             )}

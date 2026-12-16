@@ -59,6 +59,9 @@ function titleCore(exam, label) {
   if ((exam.id ?? "") === "psat") return `${lab} PSAT`.trim();
   const last = lab.split(/\s+/).pop();
   if (last && exam.name.startsWith(last)) return `${lab} ${exam.name.slice(last.length).trim()}`.trim();
+  // "지방직 9급" + "지방직 공무원" → "지방직 9급 공무원"
+  const [first, ...rest] = exam.name.split(" ");
+  if (rest.length && lab.startsWith(`${first} `)) return `${lab} ${rest.join(" ")}`;
   if (exam.category === "공무원") return `${lab} ${exam.name}`.trim();
   return `${exam.name} ${lab}`.trim();
 }
@@ -134,7 +137,7 @@ function textHtml(src, figs) {
 }
 const plainOf = (html) => unesc(String(html).replace(/<[^>]+>/g, " ")).replace(/\\[()[\]]/g, "").replace(/\s+/g, " ").trim();
 
-function layout({ exam, title, description, canonical, body, jsonld, math = false }) {
+function layout({ exam, title, description, canonical, body, jsonld, math = false, noindex = false }) {
   return `<!doctype html>
 <html lang="ko">
 <head>
@@ -142,7 +145,7 @@ function layout({ exam, title, description, canonical, body, jsonld, math = fals
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}" />
-<link rel="canonical" href="${canonical}" />
+${noindex ? `<meta name="robots" content="noindex,follow" />\n` : ""}<link rel="canonical" href="${canonical}" />
 <meta property="og:type" content="article" />
 <meta property="og:site_name" content="올테스트 · 기출 모의고사" />
 <meta property="og:title" content="${esc(title)}" />
@@ -246,7 +249,7 @@ function buildExam(exam, list) {
     .sort((a, b) => b.year - a.year || a.id.localeCompare(b.id))
     .map((p) => {
       const gl = groupOf(p);
-      const g = { key: slugPart(slugs.groups, gl), label: gl };
+      const g = { key: slugPart(slugs.groups, gl), label: exam.groupLabels?.[gl] ?? gl };
       const sb = `${p.year}-${g.key}-${slugPart(slugs.subjects, p.subject)}`;
       const n = (seen.get(sb) ?? 0) + 1;
       seen.set(sb, n);
@@ -257,7 +260,7 @@ function buildExam(exam, list) {
   for (const p of papers) {
     const sb = p.slug.replace(/-\d$/, "");
     p.label = dupBase.has(sb) ? p.exams.join("·") : p.g.label;
-    p.title = `${p.year}년 ${titleCore(exam, p.label)} ${p.subject} 기출문제 정답·해설`;
+    p.title = `${p.year}년 ${titleCore(exam, p.label)} ${p.subject} 기출문제 ${p.explained ? "정답·해설" : "정답"}`;
   }
 
   fs.rmSync(path.join(DIST, base), { recursive: true, force: true });
@@ -272,7 +275,9 @@ function buildExam(exam, list) {
     const hasMath = Object.values(tx).some((t) => /\\[([]/.test(t.stem + t.choices.join("")));
     const qs = paper.questions;
     const url = `${SITE}/${base}/${encodeURIComponent(p.slug)}/`;
-    const desc = `${p.year}년 ${p.exams.join(", ")} ${exam.name} ${p.subject} 기출 ${qs.length}문항의 공식 정답과 문항별 해설. 빠른 풀이, 선택지별 판단, 시간 단축 팁까지. 실제 시험처럼 타이머·OMR로 바로 풀어 볼 수 있어요.`;
+    const desc = !p.explained
+      ? `${p.year}년 ${p.exams.join(", ")} ${exam.name} ${p.subject} 기출 ${qs.length}문항의 공식 정답. 실제 시험처럼 타이머·OMR로 바로 풀어 볼 수 있어요.`
+      : `${p.year}년 ${p.exams.join(", ")} ${exam.name} ${p.subject} 기출 ${qs.length}문항의 공식 정답과 문항별 해설. 빠른 풀이, 선택지별 판단, 시간 단축 팁까지. 실제 시험처럼 타이머·OMR로 바로 풀어 볼 수 있어요.`;
 
     const ansRows = [];
     for (let i = 0; i < qs.length; i += 10) {
@@ -398,6 +403,8 @@ ${related ? `<section><h2>같이 보면 좋은 기출</h2><div class="grid">${re
         body,
         jsonld,
         math: hasMath,
+        // 해설이 하나도 없는 문제지 페이지는 해설이 생길 때까지 검색에 올리지 않는다 (내용이 빈약한 페이지가 사이트 평가를 깎는다)
+        noindex: !p.explained,
       }),
     );
     pages++;
@@ -409,7 +416,7 @@ ${related ? `<section><h2>같이 보면 좋은 기출</h2><div class="grid">${re
     papers.map((p) => p.subject),
   );
   const hubSections = ordered(
-    exam.groups,
+    exam.groups?.map((g) => exam.groupLabels?.[g] ?? g),
     papers.map((p) => p.g.label),
   )
     .map((gl) => {
@@ -518,7 +525,7 @@ ${hubSections}`,
   pages++;
   urls.push({ loc: `${SITE}/${base}/`, pri: "0.9", freq: "weekly" });
   urls.push(
-    ...papers.map((p) => ({
+    ...papers.filter((p) => p.explained).map((p) => ({
       loc: `${SITE}/${base}/${encodeURIComponent(p.slug)}/`,
       pri: p.year >= maxY - 2 ? "0.8" : "0.6",
       freq: "monthly",
@@ -530,7 +537,7 @@ ${hubSections}`,
       .map((p) => `<li><a href="/${base}/${encodeURIComponent(p.slug)}/">${esc(p.title)}</a></li>`),
   );
   examSummaries.push({ exam, base, papers: papers.length, total, minY, maxY, subjects: subjOrder.slice(0, 8) });
-  rssItems.push(...papers.filter((p) => p.year >= maxY - 1).map((p) => ({ title: p.title, link: `${SITE}/${base}/${encodeURIComponent(p.slug)}/`, desc: `${p.title} — 공식 정답과 문항별 해설, 실제 시험처럼 풀기` })));
+  rssItems.push(...papers.filter((p) => p.explained && p.year >= maxY - 1).map((p) => ({ title: p.title, link: `${SITE}/${base}/${encodeURIComponent(p.slug)}/`, desc: `${p.title} — 공식 정답과 문항별 해설, 실제 시험처럼 풀기` })));
   return { papers: papers.length, total, minY, maxY };
 }
 

@@ -5,7 +5,7 @@
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { loadIndex } from "../data";
-import { EXAMS, examOf, getExam, groupOf } from "../exams";
+import { EXAMS, examOf, getExam, groupNameOf } from "../exams";
 import { navigate } from "../router";
 import { QuestionImage } from "../QuestionView";
 import type { PaperMeta } from "../types";
@@ -34,14 +34,14 @@ function placeOf(target: string, papers: Map<string, PaperMeta> | null): Place |
     const ex = getExam(a);
     if (!ex) return null;
     const g = decodeURIComponent(b || "-");
-    return { exam: a, label: `${ex.name} ${c}년${g && g !== "-" ? ` ${g}` : ""}` };
+    return { exam: a, label: `${ex.name} ${c}년${g && g !== "-" ? ` ${ex.groupLabels?.[g] ?? g}` : ""}` };
   }
   if (k === "q") {
     const p = papers?.get(a);
     if (!p) return null;
     return {
       exam: examOf(p).id,
-      label: `${examOf(p).name} ${p.year} ${groupOf(p)} ${p.subject} ${b}번`,
+      label: `${examOf(p).name} ${p.year} ${groupNameOf(p)} ${p.subject} ${b}번`,
       q: { paperId: a, no: Number(b) },
     };
   }

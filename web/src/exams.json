@@ -96,17 +96,27 @@
   {
    "id": "local",
    "name": "지방직 공무원",
-   "desc": "지방직 공무원 7·9급 필기 (2014~2025)",
+   "desc": "지방직 9급 공채(제1회)와 7급 등(제2회) 필기 (2014~2026)",
    "category": "공무원",
    "choices": 4,
    "secPerQuestion": 60,
    "source": "인사혁신처 국가공무원 채용시스템(gongmuwon.gosi.kr)",
    "status": "live",
    "gosi": [
+    "33",
     "34"
    ],
    "groupOf": {
+    "33": "지방직 9급",
     "34": "지방직"
+   },
+   "groups": [
+    "지방직 9급",
+    "지방직 9급 추가선발",
+    "지방직"
+   ],
+   "groupLabels": {
+    "지방직": "지방직 7급 등"
    },
    "seo": "local",
    "subjects": [

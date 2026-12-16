@@ -19,7 +19,7 @@ import {
 import { navigate } from "../router";
 import { AdSlot } from "../monetization";
 import SlopAd from "../SlopAd";
-import { examOf, groupOf, ordered, timeLimitOf, type ExamDef } from "../exams";
+import { examOf, groupLabel, groupOf, ordered, timeLimitOf, type ExamDef } from "../exams";
 import type { ItemRef, Mode, PaperMeta, Session } from "../types";
 
 type Tab = "year" | "random" | "ai" | "trend" | "history" | "talk";
@@ -86,6 +86,7 @@ function YearTab({
     [exam, papers],
   );
   const [group, setGroup] = useState(groups[0]);
+  const gname = groupLabel(exam, group);
   // 연도·회차별 이야기: 열어 둔 연도, 연도별 댓글 수
   const [talkYear, setTalkYear] = useState<number | null>(null);
   const [talkOn] = useTalkVisible();
@@ -120,7 +121,7 @@ function YearTab({
   const startPaper = (p: PaperMeta) =>
     start(
       exam,
-      `${p.year} ${group} ${p.subject}`,
+      `${p.year} ${gname} ${p.subject}`,
       mode,
       Array.from({ length: p.count }, (_, i) => ({ paperId: p.id, no: i + 1 })),
     );
@@ -133,7 +134,7 @@ function YearTab({
           }))
         : [],
     );
-    start(exam, `${year} ${group} 전 과목`, mode, items);
+    start(exam, `${year} ${gname} 전 과목`, mode, items);
   };
 
   return (
@@ -148,7 +149,7 @@ function YearTab({
               className={g === group ? "chip on" : "chip"}
               onClick={() => setGroup(g)}
             >
-              {g}
+              {groupLabel(exam, g)}
             </button>
           ))}
         </div>
@@ -217,7 +218,7 @@ function YearTab({
                 className={`year-talk ${talkYear === year ? "on" : ""}`}
                 onClick={() => setTalkYear(talkYear === year ? null : year)}
                 aria-expanded={talkYear === year}
-                title={`${year} ${group} 이야기`}
+                title={`${year} ${gname} 이야기`}
               >
                 💬<span>{talkCounts[yearTarget(exam.id, group, year)] ?? ""}</span>
               </button>
@@ -227,8 +228,8 @@ function YearTab({
                 <Talk
                   key={yearTarget(exam.id, group, year)}
                   target={yearTarget(exam.id, group, year)}
-                  title={`${year}년 ${group} 이야기`}
-                  hint={`${year}년 ${group} 시험 어땠나요? 체감 난이도, 합격선 예상, 과목별 소감을 남겨 주세요`}
+                  title={`${year}년 ${gname} 이야기`}
+                  hint={`${year}년 ${gname} 시험 어땠나요? 체감 난이도, 합격선 예상, 과목별 소감을 남겨 주세요`}
                 />
               </div>
             )}
@@ -346,7 +347,7 @@ function RandomTab({
                 aria-pressed={groups.includes(g)}
                 onClick={() => setGroups(toggle(groups, g))}
               >
-                {g}
+                {groupLabel(exam, g)}
               </button>
             ))}
           </div>

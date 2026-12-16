@@ -1,7 +1,7 @@
 import { setTrackExam } from "../track";
 import { useEffect, useMemo, useState } from "react";
 import { CIRCLED, answerLabel, loadPaper } from "../data";
-import { choicesOf, groupOf } from "../exams";
+import { choicesOf, groupNameOf } from "../exams";
 import { getSession, markedItems, newSession, toggleMark } from "../store";
 import { navigate } from "../router";
 import { ExplanationPanel, QuestionImage } from "../QuestionView";
@@ -174,7 +174,7 @@ export default function Result({ id }: { id: string }) {
                 <span className="muted src">
                   {r.paper.ai
                     ? `AI 모의고사 ${r.paper.subject}`
-                    : `${r.paper.year} ${groupOf(r.paper)} ${r.paper.subject} ${r.q.orig ?? r.q.no}번`}
+                    : `${r.paper.year} ${groupNameOf(r.paper)} ${r.paper.subject} ${r.q.orig ?? r.q.no}번`}
                 </span>
                 <span className="ans">
                   내 답 {r.mine ? CIRCLED[r.mine - 1] : "–"} · 정답{" "}
