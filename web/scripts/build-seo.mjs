@@ -11,6 +11,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { execFileSync } from "node:child_process";
 import katex from "katex";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -18,7 +19,30 @@ const DATA = path.join(ROOT, "public", "data");
 const DIST = path.join(ROOT, "dist");
 const SITE = "https://alltests.ai.kr";
 const CIRCLED = "①②③④⑤";
-const TODAY = new Date().toISOString().slice(0, 10);
+
+// 사이트맵 lastmod: 페이지를 만드는 파일이 마지막으로 커밋된 날짜.
+// 빌드 날짜를 모든 페이지에 찍으면 검색엔진이 lastmod 를 믿지 않게 된다.
+// 커밋 기록이 없으면(얕은 clone 등) 틀린 날짜 대신 lastmod 를 빼고 낸다.
+const REPO_ROOT = path.resolve(ROOT, "..");
+const MOD = new Map(); // 저장소 기준 경로 → YYYY-MM-DD
+try {
+  const git = (...a) => execFileSync("git", a, { cwd: REPO_ROOT, maxBuffer: 1 << 28 }).toString();
+  if (git("rev-parse", "--is-shallow-repository").trim() === "false") {
+    let day = "";
+    for (const line of git("-c", "core.quotepath=off", "log", "--format=@%cs", "--name-only", "--", "web/public/data/papers", "web/public/data/explanations", "web/public/data/text", "data/bank/units", "web/scripts/build-seo.mjs").split("\n")) {
+      if (line.startsWith("@")) day = line.slice(1);
+      else if (line && !MOD.has(line.normalize("NFC"))) MOD.set(line.normalize("NFC"), day);
+    }
+  }
+} catch {
+  /* git 이 없으면 lastmod 없이 */
+}
+const modOf = (...files) =>
+  files.map((f) => MOD.get(path.relative(REPO_ROOT, f).split(path.sep).join("/").normalize("NFC")) ?? "").reduce((a, b) => (b > a ? b : a), "");
+const LAYOUT_MOD = modOf(fileURLToPath(import.meta.url));
+const maxDay = (...ds) => ds.reduce((a, b) => ((b ?? "") > a ? b : a), "");
+const pct = (a, b) => (b ? (100 * a) / b : 0);
+const f1 = (x) => (Math.round(x * 10) / 10).toFixed(1);
 
 const CATALOG = JSON.parse(
   fs.readFileSync(path.join(ROOT, "src", "exams.json"), "utf8"),
@@ -226,7 +250,7 @@ if (fs.existsSync(path.join(BANK, "families.json"))) {
     if (items.length < 60) continue;
     const exams = {}, cnt = {};
     for (const [k, v] of Object.entries(uses)) { const [e, sb] = k.split("|"); (exams[e] ??= []).push(sb); cnt[e] = (cnt[e] ?? 0) + v; }
-    TREND.push({ fam, units: d.units, items, exams, cnt });
+    TREND.push({ fam, units: d.units, items, exams, cnt, mod: modOf(f) });
   }
 }
 const trendOf = (examId) => TREND.filter((t) => t.exams[examId]);
@@ -269,12 +293,21 @@ function buildExam(exam, list) {
   fs.rmSync(path.join(DIST, base), { recursive: true, force: true });
   for (const p of papers) PAPER.set(p.id, { url: `/${base}/${encodeURIComponent(p.slug)}/`, title: p.title, year: p.year, exam });
 
+  const ansDist = [0, 0, 0, 0, 0]; // 정답 번호 분포 (정답이 하나인 문항만)
+  const topY = papers[0]?.year;
+  const topics = []; // 최근 연도 기출의 문항 주제 (허브 소개용)
   for (const p of papers) {
-    const paper = read(path.join(DATA, "papers", `${p.id}.json`));
+    const paperPath = path.join(DATA, "papers", `${p.id}.json`);
+    const paper = read(paperPath);
     const exPath = path.join(DATA, "explanations", `${p.id}.json`);
     const ex = fs.existsSync(exPath) ? read(exPath) : {};
     const txPath = path.join(DATA, "text", `${p.id}.json`);
     const tx = fs.existsSync(txPath) ? read(txPath) : {};
+    p.mod = modOf(paperPath, exPath, txPath);
+    for (const q of paper.questions) if (q.answer.length === 1) ansDist[q.answer[0] - 1]++;
+    if (p.year === topY)
+      for (const q of paper.questions.filter((q) => ex[String(q.no)]?.key_point).slice(0, 2))
+        topics.push({ url: `/${base}/${encodeURIComponent(p.slug)}/#q${q.no}`, label: `${p.subject} ${q.no}번`, kp: ex[String(q.no)].key_point });
     const hasMath = Object.values(tx).some((t) => /\\[([]/.test(t.stem + t.choices.join("")));
     const qs = paper.questions;
     const url = `${SITE}/${base}/${encodeURIComponent(p.slug)}/`;
@@ -495,9 +528,49 @@ ${related ? `<section><h2>같이 보면 좋은 기출</h2><div class="grid">${re
       }),
     );
     pages++;
-    urls.push({ loc: url, pri: "0.85", freq: "weekly" });
+    urls.push({ loc: url, pri: "0.85", freq: "weekly", mod: maxDay(LAYOUT_MOD, ...mine.map((p) => p.mod)) });
     subjLinks.push(`<a class="chip" href="/${base}/s/${subjSlug(sb)}/">${esc(sb)} <small>${mine.length}회</small></a>`);
   }
+  // 허브 소개: 이 시험의 기출을 데이터로 요약한 글 (링크 목록만 있는 페이지는 검색엔진이 가치 낮게 본다)
+  const bySubj = subjOrder
+    .map((sb) => {
+      const mine = papers.filter((p) => p.subject === sb);
+      if (!mine.length) return null;
+      const ys = mine.map((p) => p.year);
+      return { sb, n: mine.length, q: mine.reduce((k, p) => k + p.count, 0), a: Math.min(...ys), b: Math.max(...ys), ex: mine.filter((p) => p.explained).length };
+    })
+    .filter(Boolean);
+  const exPapers = papers.filter((p) => p.explained).length;
+  const counts = papers.map((p) => p.count);
+  const usualCount = [...new Set(counts)].sort((a, b) => counts.filter((c) => c === b).length - counts.filter((c) => c === a).length)[0];
+  const nChoice = exam.choices ?? 4;
+  const distN = ansDist.slice(0, nChoice).reduce((a, b) => a + b, 0);
+  const distLine = distN >= 200
+    ? `<p>정답이 하나인 기출 ${distN.toLocaleString()}문항의 정답 번호는 ${ansDist.slice(0, nChoice).map((n, i) => `${CIRCLED[i]} ${f1(pct(n, distN))}%`).join(" · ")}로 나뉘어요. 특정 번호로 몰리지 않으니, 모르는 문항은 번호보다 선택지를 하나씩 지워 가며 고르는 편이 나아요.</p>`
+    : "";
+  const trendHi = trendOf(exam.id)
+    .map((t) => {
+      const mine = t.items.filter((x) => x.e === exam.id);
+      if (mine.length < 40) return null;
+      const top = t.units
+        .map((u) => ({ name: u.name, n: mine.filter((x) => x.u === u.id).length }))
+        .sort((a, b) => b.n - a.n)
+        .slice(0, 2);
+      return `<li><a href="${trendUrl(t.fam)}">${esc(t.fam)}</a>: ${top.map((u) => `${esc(u.name)} ${f1(pct(u.n, mine.length))}%`).join(", ")} <small>(${mine.length.toLocaleString()}문항 기준)</small></li>`;
+    })
+    .filter(Boolean)
+    .slice(0, 10);
+  const pickTopics = [];
+  for (const sb of subjOrder) for (const t of topics.filter((t) => t.label.startsWith(sb + " ")).slice(0, 2)) pickTopics.push(t);
+  const intro = `<section class="card prose"><h2>${esc(exam.name)} 기출 한눈에 보기</h2>
+<p>올테스트의 ${esc(exam.name)} 기출은 ${exam.source ? `${esc(exam.source)}에 공개된 ` : ""}${minY}~${maxY}년 문제지 ${papers.length}개, ${total.toLocaleString()}문항을 모았어요. 과목은 ${bySubj.length}개이고, 문제지 하나는 보통 ${usualCount}문항에 보기 ${nChoice}개예요.${exam.secPerQuestion ? ` 실전 모드는 문항당 ${exam.secPerQuestion}초(${usualCount}문항이면 ${Math.round((usualCount * exam.secPerQuestion) / 60)}분)로 시간을 재요.` : ""} 문항별 해설은 문제지 ${exPapers}개에 있고, 해설은 AI(Claude)로 만든 뒤 검수했어요.</p>
+${distLine}
+<div class="tw"><table class="trend"><thead><tr><th class="l">과목</th><th>문제지</th><th>문항</th><th>연도</th><th>해설</th></tr></thead><tbody>${bySubj
+    .map((r) => `<tr><td class="l"><a href="/${base}/s/${subjSlug(r.sb)}/">${esc(r.sb)}</a></td><td>${r.n}</td><td>${r.q.toLocaleString()}</td><td>${r.a === r.b ? r.a : `${r.a}~${r.b}`}</td><td>${r.ex}/${r.n}</td></tr>`)
+    .join("")}</tbody></table></div>
+${trendHi.length ? `<h3>과목별로 가장 많이 나온 단원</h3><ul>${trendHi.join("")}</ul>` : ""}
+${pickTopics.length ? `<h3>${topY}년 기출에 나온 주제</h3><ul>${pickTopics.slice(0, 16).map((t) => `<li><a href="${t.url}">${esc(t.label)}</a> — ${esc(t.kp)}</li>`).join("")}</ul>` : ""}
+</section>`;
   const hubTitle = `${exam.name} 기출문제 정답·해설 전체 목록 (${minY}~${maxY}) | 올테스트`;
   const hubDesc = `${exam.desc} 기출 ${papers.length}개 문제지 ${total.toLocaleString()}문항의 정답표와 문항별 해설. ${subjOrder.join("·")}을 연도별로 보고 실제 시험처럼 풀어 보세요.`;
   fs.mkdirSync(path.join(DIST, base), { recursive: true });
@@ -518,20 +591,22 @@ ${related ? `<section><h2>같이 보면 좋은 기출</h2><div class="grid">${re
       },
       body: `<nav class="crumb"><a href="/">올테스트</a> › ${esc(exam.name)} 기출</nav>
 <h1>${esc(exam.name)} 기출문제 정답·해설 (${minY}~${maxY})</h1>
-<p class="lead">문제지 ${papers.length}개 · ${total.toLocaleString()}문항 · 문항마다 AI 해설</p>
+<p class="lead">문제지 ${papers.length}개 · ${total.toLocaleString()}문항 · 해설 ${exPapers}개 문제지</p>
 <div class="cta"><a class="btn" href="/#/x/${exam.id}">실전 모의고사 풀기</a><a class="btn ghost" href="/#/x/${exam.id}">기출 섞어 풀기</a></div>
+${intro}
 <section class="card"><h2>과목별 기출문제 모음</h2><div class="chips">${subjLinks.join("")}</div></section>
 ${trendOf(exam.id).length ? `<section class="card"><h2>과목별 출제 경향 분석</h2><p class="tip">기출을 단원별로 나눠 세어 본 출제 비중과 최근 변화예요.</p><div class="chips">${trendOf(exam.id).map((t) => `<a href="${trendUrl(t.fam)}">${esc(t.fam)} 출제 경향</a>`).join("")}</div></section>` : ""}
 ${hubSections}`,
     }),
   );
   pages++;
-  urls.push({ loc: `${SITE}/${base}/`, pri: "0.9", freq: "weekly" });
+  urls.push({ loc: `${SITE}/${base}/`, pri: "0.9", freq: "weekly", mod: maxDay(LAYOUT_MOD, ...papers.map((p) => p.mod)) });
   urls.push(
     ...papers.filter((p) => p.explained).map((p) => ({
       loc: `${SITE}/${base}/${encodeURIComponent(p.slug)}/`,
       pri: p.year >= maxY - 2 ? "0.8" : "0.6",
       freq: "monthly",
+      mod: p.mod,
     })),
   );
   recentLinks.push(
@@ -556,7 +631,7 @@ for (const exam of CATALOG.exams) {
 }
 
 // ── 정적 안내 페이지·출제 경향 페이지 (시험에 묶이지 않음)
-function writePage(rel, { title, description, body, jsonld, pri = "0.5", freq = "monthly" }) {
+function writePage(rel, { title, description, body, jsonld, pri = "0.5", freq = "monthly", mod = LAYOUT_MOD }) {
   const dir = path.join(DIST, rel);
   fs.mkdirSync(dir, { recursive: true });
   const canonical = `${SITE}/${rel}/`;
@@ -565,10 +640,8 @@ function writePage(rel, { title, description, body, jsonld, pri = "0.5", freq = 
     layout({ exam: null, title, description, canonical, body, jsonld: jsonld ?? { "@context": "https://schema.org", "@type": "WebPage", name: title, description, url: canonical, inLanguage: "ko" } }),
   );
   pages++;
-  urls.push({ loc: canonical, pri, freq });
+  urls.push({ loc: canonical, pri, freq, mod });
 }
-const pct = (a, b) => (b ? (100 * a) / b : 0);
-const f1 = (x) => (Math.round(x * 10) / 10).toFixed(1);
 const qCache = new Map();
 function stemFor(pid, no) {
   if (!qCache.has(pid)) {
@@ -664,7 +737,7 @@ ${examples ? `<section class="card prose"><h2>많이 나온 단원의 최근 기
       })),
     }),
   );
-  writePage(`trend/${t.fam}`, { title: `${title} | 올테스트`, description: desc, body, pri: "0.7", freq: "weekly" });
+  writePage(`trend/${t.fam}`, { title: `${title} | 올테스트`, description: desc, body, pri: "0.7", freq: "weekly", mod: maxDay(LAYOUT_MOD, t.mod) });
   trendCards.push({ t, examNames, N, top: top3[0]?.u.name });
 }
 // 출제 경향 목록
@@ -689,6 +762,7 @@ fs.writeFileSync(
     description: `공무원·PSAT·자격증 ${TREND.length}개 과목의 기출 ${total.toLocaleString()}문항을 단원별로 나눠 센 출제 비중과 최근 3년 변화.`,
     pri: "0.8",
     freq: "weekly",
+    mod: maxDay(LAYOUT_MOD, ...TREND.map((t) => t.mod)),
     body: `<nav class="crumb"><a href="/">올테스트</a> › 과목별 출제 경향</nav>
 <h1>과목별 기출 출제 경향 분석</h1>
 <p class="lead">${TREND.length}개 과목 · 기출 ${total.toLocaleString()}문항을 단원별로 나눠 셌어요</p>
@@ -782,12 +856,13 @@ writePage("contact", {
 </section>`,
 });
 
-// sitemap
+// sitemap (홈은 가장 최근에 바뀐 페이지 날짜)
+urls[0].mod = maxDay(...urls.map((u) => u.mod));
 fs.writeFileSync(
   path.join(DIST, "sitemap.xml"),
   `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls.map((u) => `  <url><loc>${u.loc}</loc><lastmod>${TODAY}</lastmod><changefreq>${u.freq}</changefreq><priority>${u.pri}</priority></url>`).join("\n")}
+${urls.map((u) => `  <url><loc>${u.loc}</loc>${u.mod ? `<lastmod>${u.mod}</lastmod>` : ""}<changefreq>${u.freq}</changefreq><priority>${u.pri}</priority></url>`).join("\n")}
 </urlset>
 `,
 );

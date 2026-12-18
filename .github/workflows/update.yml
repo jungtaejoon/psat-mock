@@ -168,6 +168,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
+          # 사이트맵 lastmod 를 파일별 마지막 커밋 날짜로 쓰려고 전체 기록을 받는다 (파일 내용은 지금 것만: blob:none)
+          fetch-depth: 0
+          filter: blob:none
       - uses: actions/setup-node@v4
         with:
           node-version: 22
