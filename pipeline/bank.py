@@ -281,7 +281,7 @@ def cmd_accept(a) -> None:
             print(f"  탈락 {k}: 기출 복제 ({src}, 유사도 {sim:.2f})")
             continue
         t = tracks[pl["paper"]]
-        mg.accept(t, pl["slot"], d, "claude-opus-5-5 (agent)", polished=True)
+        mg.accept(t, pl["slot"], d, "claude-opus-5-6 (agent)", polished=True)
         pf = DATA / "papers" / f"{t['paper']}.json"
         p = json.loads(pf.read_text())
         q = p["questions"][-1]
