@@ -2028,3 +2028,23 @@ button.tq-choice:focus-visible {
 .trend-mix small{display:block;color:var(--muted);font-size:12.5px;margin-top:3px}
 .trend-mix.compact{margin:-2px 0 8px}
 .trend-table td.up,.trend-table td.down{white-space:nowrap}
+
+/* 교재 탭 */
+.book{min-width:0;max-width:100%}
+.book-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 8px}
+.book-head .seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.book-head .seg button{border:0;background:none;padding:6px 12px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.book-head .seg button.on{background:var(--brand);color:#fff;font-weight:700}
+.book-list{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.book-list li+li{border-top:1px solid var(--line)}
+.book-list a,.book-list .soon{display:grid;grid-template-columns:3em 1fr 92px;gap:10px;align-items:center;padding:12px 14px;color:inherit;text-decoration:none}
+.book-list a:hover{background:var(--brand-soft)}
+.book-list .soon{opacity:.55}
+.book-list .no{color:var(--muted);font-weight:700;font-size:13.5px}
+.book-list .main{min-width:0}
+.book-list .main strong{display:block;font-size:15px}
+.book-list .main small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--muted);font-size:13px;line-height:1.45;margin-top:2px}
+.book-list .share{font-size:13px;color:var(--muted);text-align:right}
+.book-list .share .bar{display:block;height:6px;border-radius:3px;background:var(--brand);margin:0 0 3px auto}
+.book-list .share em{font-style:normal;font-weight:700}.book-list .share em.up{color:#d9480f}
+@media (max-width:520px){.book-list a,.book-list .soon{grid-template-columns:2.6em 1fr 64px;padding:11px 10px}}

@@ -5,6 +5,7 @@ import Talk, { useTalkVisible } from "../talk/Talk";
 import { FeedList, HotQuestions } from "../talk/Feed";
 import AiMockTab from "./AiMockTab";
 import TrendTab from "./TrendTab";
+import BookTab from "./BookTab";
 import { countComments, yearTarget } from "../talk/api";
 import { loadIndex, loadPaper } from "../data";
 import {
@@ -22,7 +23,7 @@ import SlopAd from "../SlopAd";
 import { examOf, groupLabel, groupOf, ordered, timeLimitOf, type ExamDef } from "../exams";
 import type { ItemRef, Mode, PaperMeta, Session } from "../types";
 
-type Tab = "year" | "random" | "ai" | "trend" | "history" | "talk";
+type Tab = "year" | "random" | "ai" | "trend" | "book" | "history" | "talk";
 
 function ModeToggle({
   mode,
@@ -596,7 +597,7 @@ export default function ExamHome({ exam }: { exam: ExamDef }) {
   const [all, setAll] = useState<PaperMeta[] | null>(null);
   const [tab, setTab] = useState<Tab>(() => {
     const t = window.location.hash.replace(/^#\/?/, "").split("/")[2];
-    return t === "ai" || t === "trend" ? t : "year";
+    return t === "ai" || t === "trend" || t === "book" ? t : "year";
   });
   const [mode, setMode] = useState<Mode>("exam");
   useEffect(() => setTrackExam(exam.id), [exam.id]);
@@ -650,6 +651,7 @@ export default function ExamHome({ exam }: { exam: ExamDef }) {
                 [
                   ["year", "연도별 기출"],
                   ["trend", "📊 출제 경향"],
+                  ["book", "📖 교재"],
                   ["random", "기출 섞어 풀기"],
                   ["ai", "AI 모의고사"],
                   ["history", "기록·오답노트"],
@@ -671,7 +673,7 @@ export default function ExamHome({ exam }: { exam: ExamDef }) {
               <div className="skeleton tall" />
             ) : (
               <section className="panel">
-                {tab !== "history" && tab !== "talk" && tab !== "trend" && (
+                {tab !== "history" && tab !== "talk" && tab !== "trend" && tab !== "book" && (
                   <ModeToggle mode={mode} setMode={setMode} />
                 )}
                 <div className="ad-inline">
@@ -682,6 +684,7 @@ export default function ExamHome({ exam }: { exam: ExamDef }) {
                 )}
                 {tab === "ai" && <AiMockTab exam={exam} mode={mode} />}
                 {tab === "trend" && <TrendTab exam={exam} />}
+                {tab === "book" && <BookTab exam={exam} />}
                 {tab === "random" && (
                   <RandomTab exam={exam} papers={papers} mode={mode} />
                 )}

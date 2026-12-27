@@ -13,6 +13,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 import katex from "katex";
+import { parseChapter } from "./book-md.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DATA = path.join(ROOT, "public", "data");
@@ -29,7 +30,7 @@ try {
   const git = (...a) => execFileSync("git", a, { cwd: REPO_ROOT, maxBuffer: 1 << 28 }).toString();
   if (git("rev-parse", "--is-shallow-repository").trim() === "false") {
     let day = "";
-    for (const line of git("-c", "core.quotepath=off", "log", "--format=@%cs", "--name-only", "--", "web/public/data/papers", "web/public/data/explanations", "web/public/data/text", "data/bank/units", "web/scripts/build-seo.mjs").split("\n")) {
+    for (const line of git("-c", "core.quotepath=off", "log", "--format=@%cs", "--name-only", "--", "web/public/data/papers", "web/public/data/explanations", "web/public/data/text", "data/bank/units", "data/book", "web/scripts/build-seo.mjs", "web/scripts/book-md.mjs").split("\n")) {
       if (line.startsWith("@")) day = line.slice(1);
       else if (line && !MOD.has(line.normalize("NFC"))) MOD.set(line.normalize("NFC"), day);
     }
@@ -164,7 +165,7 @@ function textHtml(src, figs) {
 }
 const plainOf = (html) => unesc(String(html).replace(/<[^>]+>/g, " ")).replace(/\\[()[\]]/g, "").replace(/\s+/g, " ").trim();
 
-function layout({ exam, title, description, canonical, body, jsonld, math = false, noindex = false }) {
+function layout({ exam, title, description, canonical, body, jsonld, math = false, noindex = false, go = null }) {
   return `<!doctype html>
 <html lang="ko">
 <head>
@@ -211,16 +212,31 @@ td.l,th.l{text-align:left}.tw table.trend{width:100%}.tw table.trend td.l{white-
 img.fig{display:block;max-width:100%;height:auto;margin:.5em auto;background:#fff;border-radius:4px}
 ol.qc{list-style:none;padding:0;margin:6px 0 10px}ol.qc li{display:flex;gap:8px;margin:2px 0}ol.qc li.ok{color:var(--ok);font-weight:600}ol.qc .m{flex:none}
 .katex-display{overflow-x:auto;overflow-y:hidden}
+.bk{font-size:16px;line-height:1.8}.bk section{margin:28px 0}.bk h2{font-size:20px;margin:0 0 10px;padding-top:14px;border-top:2px solid var(--ink)}.bk h3{font-size:16.5px;margin:20px 0 6px}
+.bk p{margin:0 0 .75em}.bk ul,.bk ol{padding-left:1.35em;margin:0 0 .8em}.bk li{margin:.25em 0}.bk li>ul,.bk li>ol{margin:.2em 0}
+.bk blockquote{margin:.8em 0;padding:8px 14px;border-left:3px solid var(--brand);background:var(--soft);border-radius:0 8px 8px 0}.bk blockquote p{margin:0}
+.bk code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:.92em}.bk pre{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto;line-height:1.5}.bk pre code{background:none;padding:0}
+.bk .tw table{width:auto;min-width:55%;margin:0}.bk .tw td,.bk .tw th{text-align:left;white-space:normal;padding:6px 10px;vertical-align:top}.bk .eq{overflow-x:auto;overflow-y:hidden;margin:.6em 0}
+.bk section.card{margin:16px 0}.bk section.card h2{border:0;padding:0;font-size:18px}
+.bk-no{color:var(--brand);font-weight:700;margin:14px 0 0;font-size:14px}.bk-lead{font-size:16.5px;margin:6px 0 14px}
+.bk-stat{font-size:14px}.bk-stat b{font-size:15.5px}.bk-stat .yrs{color:var(--muted)}
+.bk-toc{font-size:14px;margin:14px 0;color:var(--muted)}.bk-toc ol{margin:4px 0 0;padding-left:1.4em}.bk-toc li{margin:1px 0}
+.bk-traps ul{list-style:none;padding:0}.bk-traps li{margin:.7em 0}.bk-traps .x,.bk-traps .o{display:block;padding-left:1.5em;text-indent:-1.5em}.bk-traps .x{color:var(--muted)}.bk-traps .o{font-weight:600}.bk-traps .o i{color:var(--ok);font-style:normal}.bk-traps .x i{color:#d9480f;font-style:normal}
+.bk-quiz details{margin:4px 0 12px}.bk-quiz summary{cursor:pointer;color:var(--brand);font-size:14px;font-weight:600}.bk-quiz details div{margin-top:4px}
+.bk-pn{display:flex;gap:10px;margin:22px 0}.bk-pn a{flex:1;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface);text-decoration:none;color:var(--ink);font-weight:600}.bk-pn a small{display:block;color:var(--muted);font-weight:400}.bk-pn a.n{text-align:right}.bk-pn span{flex:1}
+ol.bk-list{list-style:none;padding:0;margin:0}ol.bk-list li{display:grid;grid-template-columns:3.2em 1fr auto;gap:2px 10px;padding:11px 0;border-top:1px solid var(--line)}ol.bk-list li:first-child{border-top:0}
+ol.bk-list .no{color:var(--muted);font-weight:700}ol.bk-list a{font-weight:700;text-decoration:none}ol.bk-list small{grid-column:2/4;color:var(--muted);font-size:13.5px;line-height:1.5}ol.bk-list .sh{font-size:13px;color:var(--muted);white-space:nowrap}ol.bk-list .sh b{color:var(--ink)}ol.bk-list .soon{color:var(--muted)}
+.star{color:#e8a100;letter-spacing:-1px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chips a{padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);text-decoration:none;font-size:14px}.chips a:hover{border-color:var(--brand);color:var(--brand)}
 .top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}.top div{max-width:860px;margin:0 auto;padding:0 16px;height:52px;display:flex;align-items:center;gap:10px}
 .top a{display:flex;align-items:center;gap:8px;color:var(--ink);text-decoration:none;font-weight:800;font-size:17px;letter-spacing:-.03em}.top span{font-size:12px;color:var(--muted);font-weight:600}.top .go{margin-left:auto;font-size:13px;font-weight:700;color:var(--brand)}
 </style>
 </head>
 <body>
-<header class="top"><div><a href="/"><svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="7" fill="#1f4fd8"/><circle cx="9" cy="10" r="3" fill="none" stroke="#fff" stroke-width="1.6"/><circle cx="19" cy="10" r="3.4" fill="#fff"/><circle cx="9" cy="19" r="3.4" fill="#fff"/><circle cx="19" cy="19" r="3" fill="none" stroke="#fff" stroke-width="1.6"/></svg>올테스트</a><span>기출 모의고사</span>${exam ? `<a class="go" href="/${exam.seo ?? exam.id}/">${esc(exam.name)} 기출 전체</a>` : `<a class="go" href="/trend/">과목별 출제 경향</a>`}</div></header>
+<header class="top"><div><a href="/"><svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="7" fill="#1f4fd8"/><circle cx="9" cy="10" r="3" fill="none" stroke="#fff" stroke-width="1.6"/><circle cx="19" cy="10" r="3.4" fill="#fff"/><circle cx="9" cy="19" r="3.4" fill="#fff"/><circle cx="19" cy="19" r="3" fill="none" stroke="#fff" stroke-width="1.6"/></svg>올테스트</a><span>기출 모의고사</span>${go ? `<a class="go" href="${go.href}">${esc(go.label)}</a>` : exam ? `<a class="go" href="/${exam.seo ?? exam.id}/">${esc(exam.name)} 기출 전체</a>` : `<a class="go" href="/trend/">과목별 출제 경향</a>`}</div></header>
 <main>
 ${body}
-<footer>${exam ? `문제·정답 출처: ${esc(exam.source)}. 해설은 AI(Claude)가 작성한 것으로 공식 해설이 아니며 오류가 있을 수 있습니다. · <a href="/">올테스트 홈</a> · <a href="/${exam.seo ?? exam.id}/">${esc(exam.name)} 기출 전체 목록</a>` : `<a href="/">올테스트 홈</a> · <a href="/trend/">과목별 출제 경향</a>`}
+<footer>${exam ? `문제·정답 출처: ${esc(exam.source)}. 해설은 AI(Claude)가 작성한 것으로 공식 해설이 아니며 오류가 있을 수 있습니다. · <a href="/">올테스트 홈</a> · <a href="/${exam.seo ?? exam.id}/">${esc(exam.name)} 기출 전체 목록</a>` : `<a href="/">올테스트 홈</a> · <a href="/trend/">과목별 출제 경향</a> · <a href="/book/">과목별 교재</a>`}
 <p class="pol"><a href="/about/">올테스트 소개</a> · <a href="/privacy/">개인정보처리방침</a> · <a href="/terms/">이용약관</a> · <a href="/contact/">문의</a></p></footer>
 </main>
 <script src="/track.js" defer></script>
@@ -237,6 +253,7 @@ const BANK = path.join(ROOT, "..", "data", "bank");
 const YEAR = new Map(index.map((p) => [p.id, p.year]));
 const PEXAM = new Map(index.map((p) => [p.id, p.exam]));
 const TREND = []; // {fam, units, items:[{pid,no,u,y}], exams:{examId:[subjects]}}
+const FAMS = []; // 문항 수와 상관없이 전부 (교재용)
 if (fs.existsSync(path.join(BANK, "families.json"))) {
   const fams = read(path.join(BANK, "families.json"));
   for (const [fam, uses] of Object.entries(fams)) {
@@ -247,14 +264,27 @@ if (fs.existsSync(path.join(BANK, "families.json"))) {
     const items = Object.entries(all)
       .map(([k, u]) => { const i = k.lastIndexOf("#"); const pid = k.slice(0, i); return { pid, no: Number(k.slice(i + 1)), u, y: YEAR.get(pid), e: PEXAM.get(pid) }; })
       .filter((x) => x.y && d.units.some((u) => u.id === x.u));
-    if (items.length < 60) continue;
     const exams = {}, cnt = {};
     for (const [k, v] of Object.entries(uses)) { const [e, sb] = k.split("|"); (exams[e] ??= []).push(sb); cnt[e] = (cnt[e] ?? 0) + v; }
-    TREND.push({ fam, units: d.units, items, exams, cnt, mod: modOf(f) });
+    FAMS.push({ fam, units: d.units, items, exams, cnt, mod: modOf(f) });
+    if (items.length >= 60) TREND.push(FAMS[FAMS.length - 1]);
   }
 }
 const trendOf = (examId) => TREND.filter((t) => t.exams[examId]);
 const trendUrl = (fam) => `/trend/${encodeURIComponent(fam)}/`;
+const BOOKDIR = path.join(ROOT, "..", "data", "book");
+const bookUrl = (fam, no) => `/book/${encodeURIComponent(fam)}/${no ? `${no}/` : ""}`;
+// 장의 90% 이상을 쓴 과목만 공개한다. 쓰는 중인 과목은 글이 다 찰 때까지 사이트에 내지 않는다.
+const BOOK_MIN = 0.9;
+const BOOK_DIRS = new Map(fs.existsSync(BOOKDIR) ? fs.readdirSync(BOOKDIR).filter((d) => fs.statSync(path.join(BOOKDIR, d)).isDirectory()).map((d) => [d.normalize("NFC"), d]) : []);
+const HAS_BOOK = new Set(FAMS.filter((t) => {
+  const d = BOOK_DIRS.get(t.fam.normalize("NFC"));
+  if (!d) return false;
+  const have = new Set(fs.readdirSync(path.join(BOOKDIR, d)).map((f) => f.normalize("NFC")));
+  const n = t.units.filter((u) => have.has(u.id + ".md")).length;
+  return n > 0 && n >= Math.ceil(t.units.length * BOOK_MIN);
+}).map((t) => t.fam.normalize("NFC")));
+const hasBook = (fam) => HAS_BOOK.has(fam.normalize("NFC"));
 let pages = 0;
 const urls = [{ loc: `${SITE}/`, pri: "1.0", freq: "daily" }];
 const recentLinks = [];
@@ -595,6 +625,7 @@ ${pickTopics.length ? `<h3>${topY}년 기출에 나온 주제</h3><ul>${pickTopi
 <div class="cta"><a class="btn" href="/#/x/${exam.id}">실전 모의고사 풀기</a><a class="btn ghost" href="/#/x/${exam.id}">기출 섞어 풀기</a></div>
 ${intro}
 <section class="card"><h2>과목별 기출문제 모음</h2><div class="chips">${subjLinks.join("")}</div></section>
+${FAMS.some((t) => t.exams[exam.id] && hasBook(t.fam)) ? `<section class="card"><h2>과목별 교재</h2><p class="tip">기출에서 물어본 내용을 기준으로 쓴 단원별 이론 정리예요. 장마다 출제 포인트·함정·확인 문제가 있어요.</p><div class="chips">${FAMS.filter((t) => t.exams[exam.id] && hasBook(t.fam)).map((t) => `<a href="${bookUrl(t.fam)}">${esc(t.fam)} 교재</a>`).join("")}</div></section>` : ""}
 ${trendOf(exam.id).length ? `<section class="card"><h2>과목별 출제 경향 분석</h2><p class="tip">기출을 단원별로 나눠 세어 본 출제 비중과 최근 변화예요.</p><div class="chips">${trendOf(exam.id).map((t) => `<a href="${trendUrl(t.fam)}">${esc(t.fam)} 출제 경향</a>`).join("")}</div></section>` : ""}
 ${hubSections}`,
     }),
@@ -631,13 +662,13 @@ for (const exam of CATALOG.exams) {
 }
 
 // ── 정적 안내 페이지·출제 경향 페이지 (시험에 묶이지 않음)
-function writePage(rel, { title, description, body, jsonld, pri = "0.5", freq = "monthly", mod = LAYOUT_MOD }) {
+function writePage(rel, { title, description, body, jsonld, pri = "0.5", freq = "monthly", mod = LAYOUT_MOD, math = false, go = null }) {
   const dir = path.join(DIST, rel);
   fs.mkdirSync(dir, { recursive: true });
   const canonical = `${SITE}/${rel}/`;
   fs.writeFileSync(
     path.join(dir, "index.html"),
-    layout({ exam: null, title, description, canonical, body, jsonld: jsonld ?? { "@context": "https://schema.org", "@type": "WebPage", name: title, description, url: canonical, inLanguage: "ko" } }),
+    layout({ exam: null, math, go, title, description, canonical, body, jsonld: jsonld ?? { "@context": "https://schema.org", "@type": "WebPage", name: title, description, url: canonical, inLanguage: "ko" } }),
   );
   pages++;
   urls.push({ loc: canonical, pri, freq, mod });
@@ -722,7 +753,7 @@ ${mixLine}<p>${trendLine}</p></section>
 <p>출제 비중이 큰 단원부터 기출을 풀고, 최근 비중이 늘어난 단원(▲)은 우선순위를 한 단계 올려 보세요. 비중이 작은 단원도 매년 1~2문항씩 나오는 경우가 많으니, 마지막에 기출로 한 번씩 확인하는 게 좋아요.</p></section>
 ${examples ? `<section class="card prose"><h2>많이 나온 단원의 최근 기출</h2>${examples}</section>` : ""}
 <section class="card prose"><h2>이 분석은 이렇게 만들었어요</h2><p>시행 기관이 공개한 기출 문항마다 AI(Claude)가 단원을 붙이고, 올테스트가 연도별로 세어 계산했어요. 새 기출이 공개되면 매일 자동으로 다시 계산해요. 단원 구분은 올테스트가 정한 것이라 교재 목차와 다를 수 있고, 문항 하나가 여러 단원에 걸치면 가장 가까운 단원 하나로만 셌어요.</p></section>
-<div class="cta"><a class="btn" href="/#/x/${firstExam}/ai">${esc(EXAM.get(firstExam)?.name ?? "")} AI 모의고사 풀기</a>${Object.keys(t.exams).map((e) => `<a class="btn ghost" href="/${EXAM.get(e)?.seo ?? e}/">${esc(EXAM.get(e)?.name ?? e)} 기출 전체</a>`).join("")}</div>`;
+<div class="cta">${hasBook(t.fam) ? `<a class="btn" href="${bookUrl(t.fam)}">📖 ${esc(t.fam)} 교재 보기</a>` : ""}<a class="btn${hasBook(t.fam) ? " ghost" : ""}" href="/#/x/${firstExam}/ai">${esc(EXAM.get(firstExam)?.name ?? "")} AI 모의고사 풀기</a>${Object.keys(t.exams).map((e) => `<a class="btn ghost" href="/${EXAM.get(e)?.seo ?? e}/">${esc(EXAM.get(e)?.name ?? e)} 기출 전체</a>`).join("")}</div>`;
   // 앱의 "출제 경향" 탭이 읽는 JSON (dist/data/trend/<계열>.json)
   fs.mkdirSync(path.join(DIST, "data", "trend"), { recursive: true });
   fs.writeFileSync(
@@ -770,6 +801,130 @@ fs.writeFileSync(
 ${byExam}`,
   });
 }
+// ── 교재: data/book/<계열>/<단원 id>.md (단원 하나가 한 장, pipeline/book.py 로 넣는다)
+// 글은 그대로 두고, 출제 비중·최근 3년 변화·이 단원 최근 기출은 빌드할 때마다 지금 기출로 다시 계산해 붙인다.
+const BOOKS = []; // {t, chapters:[{no,u,ch,st}], written}
+fs.rmSync(path.join(DIST, "book"), { recursive: true, force: true });
+fs.rmSync(path.join(DIST, "data", "book"), { recursive: true, force: true });
+const starOf = (rank, of) => (rank <= Math.max(1, Math.round(of * 0.2)) ? 3 : rank <= Math.round(of * 0.6) ? 2 : 1);
+const stars = (n) => `<span class="star" title="${["", "가끔 나옴", "자주 나옴", "가장 많이 나옴"][n]}">${"★".repeat(n)}${"☆".repeat(3 - n)}</span>`;
+for (const t of FAMS) {
+  if (!hasBook(t.fam)) continue;
+  const dir = path.join(BOOKDIR, BOOK_DIRS.get(t.fam.normalize("NFC")));
+  const metaPath = path.join(dir, "book.json");
+  const meta = fs.existsSync(metaPath) ? read(metaPath) : { chapters: {} };
+  const ys = t.items.map((x) => x.y);
+  const N = t.items.length, minY = N ? Math.min(...ys) : 0, maxY = N ? Math.max(...ys) : 0;
+  const recent = t.items.filter((x) => x.y >= maxY - 2);
+  const R = recent.length;
+  const lastYears = [...new Set(ys)].sort((a, b) => b - a).slice(0, 5).reverse();
+  const order = [...t.units].sort((a, b) => t.items.filter((x) => x.u === b.id).length - t.items.filter((x) => x.u === a.id).length);
+  const chapters = t.units.map((u, i) => {
+    const mine = t.items.filter((x) => x.u === u.id);
+    const share = pct(mine.length, N);
+    const rshare = R >= 30 ? pct(recent.filter((x) => x.u === u.id).length, R) : null;
+    const f = path.join(dir, `${u.id}.md`);
+    const ch = fs.existsSync(f) ? parseChapter(fs.readFileSync(f, "utf8")) : null;
+    if (ch?.errors.length) console.warn(`book: ${t.fam} ${u.id} — ${ch.errors[0]}`);
+    const rank = order.indexOf(u) + 1;
+    return { no: i + 1, u, ch: ch && !ch.errors.length ? ch : null, mine, n: mine.length, share, rshare, delta: rshare == null ? 0 : rshare - share, rank, star: starOf(rank, t.units.length), byYear: lastYears.map((y) => mine.filter((x) => x.y === y).length), info: meta.chapters?.[u.id] ?? {}, mod: modOf(f) };
+  });
+  const written = chapters.filter((c) => c.ch);
+  if (!written.length) continue;
+  const examIds = Object.keys(t.exams);
+  const examNames = examIds.map((e) => EXAM.get(e)?.name ?? e);
+  const firstExam = examIds[0];
+  const hasTrend = TREND.includes(t);
+  const go = { href: bookUrl(t.fam), label: `${t.fam} 교재 차례` };
+  const arrow = (c) => (c.delta >= 1.5 ? ` <span class="up">▲</span>` : c.delta <= -1.5 ? ` <span class="down">▼</span>` : "");
+  const famMod = maxDay(LAYOUT_MOD, t.mod, ...written.map((c) => c.mod));
+  const cta = `<div class="cta"><a class="btn" href="/#/x/${firstExam}/ai">${esc(EXAM.get(firstExam)?.name ?? "")} AI 모의고사 풀기</a>${hasTrend ? `<a class="btn ghost" href="${trendUrl(t.fam)}">${esc(t.fam)} 출제 경향</a>` : ""}${examIds.slice(0, 3).map((e) => `<a class="btn ghost" href="/${EXAM.get(e)?.seo ?? e}/">${esc(EXAM.get(e)?.name ?? e)} 기출 전체</a>`).join("")}</div>`;
+
+  for (const c of written) {
+    const { ch, u } = c;
+    const prev = [...chapters].reverse().find((x) => x.no < c.no && x.ch), next = chapters.find((x) => x.no > c.no && x.ch);
+    const title = `${u.name} 핵심 정리 — ${t.fam} 교재 ${c.no}장`;
+    const desc = `${ch.leadText.slice(0, 110)} ${examNames.slice(0, 3).join("·")} ${t.fam} 기출 ${c.n}문항의 출제 포인트, 자주 틀리는 함정, 확인 문제까지.`;
+    const picks = [...c.mine].sort((a, b) => b.y - a.y || a.no - b.no).filter((x) => PAPER.has(x.pid)).slice(0, 6);
+    const statLine = N
+      ? `<b>출제 비중 ${f1(c.share)}%</b> ${stars(c.star)} · ${t.fam} 기출 ${N.toLocaleString()}문항 가운데 ${c.n}문항 (${t.units.length}개 단원 중 ${c.rank}위)${c.rshare != null ? ` · 최근 3년 ${f1(c.rshare)}%${arrow(c)}` : ""}${lastYears.length ? `<br><span class="yrs">연도별 문항 수: ${lastYears.map((y, i) => `${y}년 ${c.byYear[i]}`).join(" · ")}</span>` : ""}`
+      : "";
+    const toc = [...ch.sections.map((s) => [s.id, s.h]), ["points", "시험에 나오는 포인트"], ["traps", "자주 틀리는 함정"], ["quiz", "확인 문제"]];
+    const body = `<nav class="crumb"><a href="/">올테스트</a> › <a href="/book/">교재</a> › <a href="${bookUrl(t.fam)}">${esc(t.fam)}</a> › ${c.no}장</nav>
+<p class="bk-no">${esc(t.fam)} 교재 · ${c.no}장</p>
+<h1>${esc(u.name)}</h1>
+<p class="bk-lead">${ch.lead}</p>
+${statLine ? `<aside class="card bk-stat">${statLine}</aside>` : ""}
+<nav class="bk-toc"><strong>이 장의 차례</strong><ol>${toc.map(([id, h]) => `<li><a href="#${id}">${esc(h)}</a></li>`).join("")}</ol></nav>
+<article class="bk">
+${ch.sections.map((s) => `<section id="${s.id}"><h2>${esc(s.h)}</h2>\n${s.html}</section>`).join("\n")}
+<section id="points" class="card bk-points"><h2>시험에 나오는 포인트</h2><ul>${ch.points.map((x) => `<li>${x}</li>`).join("")}</ul></section>
+<section id="traps" class="card bk-traps"><h2>자주 틀리는 함정</h2><ul>${ch.traps.map((x) => (x.html ? `<li>${x.html}</li>` : `<li><span class="x"><i>✗</i> ${x.x}</span><span class="o"><i>✓</i> ${x.o}</span></li>`)).join("")}</ul></section>
+<section id="quiz" class="card bk-quiz"><h2>확인 문제</h2><ol>${ch.quiz.map((x) => `<li>${x.q}<details><summary>답 보기</summary><div>${x.a}</div></details></li>`).join("")}</ol></section>
+</article>
+${picks.length ? `<section class="card prose"><h2>이 단원 최근 기출</h2><p class="tip">공식 정답과 문항별 해설로 이어져요.</p><ul>${picks.map((x) => { const P = PAPER.get(x.pid); const st = stemFor(x.pid, x.no); return `<li><a href="${P.url}#q${x.no}">${esc(P.title.replace(/ 기출문제 정답(·해설)?$/, ""))} ${x.no}번</a>${st ? ` — ${esc(st)}` : ""}</li>`; }).join("")}</ul></section>` : ""}
+<nav class="bk-pn">${prev ? `<a href="${bookUrl(t.fam, prev.no)}"><small>← ${prev.no}장</small>${esc(prev.u.name)}</a>` : "<span></span>"}${next ? `<a class="n" href="${bookUrl(t.fam, next.no)}"><small>${next.no}장 →</small>${esc(next.u.name)}</a>` : "<span></span>"}</nav>
+${cta}
+<p class="tip">이 장은 AI(Claude)가 ${esc(t.fam)} 기출${c.info.n ? ` ${c.info.n}문항(${c.info.upto ?? maxY}년까지)` : ""}의 출제 내용을 바탕으로 쓰고, 다른 AI 검수자가 기출·시행 법령과 대조해 고쳤어요${c.info.updated ? ` (${c.info.updated} 기준)` : ""}. 공식 교재가 아니며 오류가 있을 수 있어요. 틀린 곳을 발견하면 <a href="/contact/">알려 주세요</a>. 위 출제 비중과 최근 기출은 새 기출이 공개될 때마다 다시 계산해요.</p>`;
+    const canonical = `${SITE}${bookUrl(t.fam, c.no)}`;
+    const cmod = maxDay(LAYOUT_MOD, c.mod);
+    writePage(`book/${t.fam}/${c.no}`, {
+      title: `${title} | 올테스트`, description: desc, body, math: ch.math, go, pri: "0.7", freq: "monthly", mod: cmod,
+      jsonld: { "@context": "https://schema.org", "@graph": [
+        { "@type": "Article", headline: title, description: desc, inLanguage: "ko", url: canonical, mainEntityOfPage: canonical, ...(cmod ? { dateModified: cmod } : {}), ...(c.info.written ? { datePublished: c.info.written } : {}), author: { "@type": "Organization", name: "올테스트", url: SITE }, publisher: { "@type": "Organization", name: "올테스트", url: SITE }, about: `${t.fam} ${u.name}`, isAccessibleForFree: true },
+        { "@type": "BreadcrumbList", itemListElement: [["올테스트", `${SITE}/`], ["교재", `${SITE}/book/`], [t.fam, `${SITE}${bookUrl(t.fam)}`], [`${c.no}장 ${u.name}`, canonical]].map(([name, item], i) => ({ "@type": "ListItem", position: i + 1, name, item })) },
+      ] },
+    });
+  }
+
+  // 과목 차례
+  const first = [...written].sort((a, b) => b.n - a.n).slice(0, 5);
+  const upChapters = written.filter((c) => c.delta >= 1.5).sort((a, b) => b.delta - a.delta).slice(0, 3);
+  const tTitle = `${t.fam} 핵심 이론 정리: 기출${N ? ` ${N.toLocaleString()}문항` : ""}으로 쓴 단원별 교재 (${chapters.length}장)`;
+  const tDesc = `${examNames.slice(0, 4).join("·")} ${t.fam}의 시험 범위를 ${chapters.length}개 장으로 정리한 무료 교재. 장마다 개념 설명, 시험에 나오는 포인트, 자주 틀리는 함정, 확인 문제와 단원별 출제 비중까지.`;
+  writePage(`book/${t.fam}`, {
+    title: `${tTitle} | 올테스트`, description: tDesc, pri: "0.8", freq: "weekly", mod: famMod, go: { href: "/book/", label: "과목별 교재" },
+    body: `<nav class="crumb"><a href="/">올테스트</a> › <a href="/book/">교재</a> › ${esc(t.fam)}</nav>
+<h1>${esc(t.fam)} 교재: 기출로 쓴 단원별 핵심 이론</h1>
+<p class="lead">${esc(examNames.join(" · "))} · ${chapters.length}장${written.length < chapters.length ? ` (${written.length}장 공개)` : ""}${N ? ` · 기출 ${N.toLocaleString()}문항(${minY}~${maxY}) 기준` : ""}</p>
+<section class="card prose"><h2>이 교재는</h2>
+<p>${esc(t.fam)}의 시험 범위를 ${chapters.length}개 장으로 나눠, 장마다 <strong>개념 설명 → 시험에 나오는 포인트 → 자주 틀리는 함정 → 확인 문제</strong> 순서로 정리했어요. ${N ? `실제 기출 ${N.toLocaleString()}문항에서 물어본 내용을 빠짐없이 담는 것을 기준으로 썼고, ` : ""}장마다 그 단원이 시험에서 차지하는 비중과 최근 기출을 함께 보여 줘요.</p>
+${first.length && N ? `<p><strong>먼저 볼 장</strong>: ${first.map((c) => `<a href="${bookUrl(t.fam, c.no)}">${c.no}장 ${esc(c.u.name)}</a>(${f1(c.share)}%)`).join(", ")}. 이 ${first.length}개 장이 전체 출제의 ${f1(first.reduce((a, c) => a + c.share, 0))}%예요.${upChapters.length ? ` 최근 3년에 비중이 늘어난 장은 ${upChapters.map((c) => `<a href="${bookUrl(t.fam, c.no)}">${c.no}장 ${esc(c.u.name)}</a>`).join(", ")}.` : ""}</p>` : ""}</section>
+<section class="card"><h2>차례</h2><ol class="bk-list">${chapters
+      .map((c) => `<li><span class="no">${c.no}장</span>${c.ch ? `<a href="${bookUrl(t.fam, c.no)}">${esc(c.u.name)}</a>` : `<span class="soon">${esc(c.u.name)} (준비 중)</span>`}<span class="sh">${N ? `${stars(c.star)} <b>${f1(c.share)}%</b>${arrow(c)}` : ""}</span><small>${esc(c.ch ? c.ch.leadText : (c.u.desc ?? ""))}</small></li>`)
+      .join("")}</ol>
+<p class="tip">★은 출제 비중 순위(★★★ 상위 20%), %는 이 과목 기출에서 그 단원이 차지한 비중, ▲▼는 최근 3년 비중이 전체 기간보다 1.5%p 이상 늘거나 줄어든 단원이에요. 새 기출이 공개되면 다시 계산해요.</p></section>
+${cta}
+<section class="card prose"><h2>이렇게 만들고 고쳐요</h2><p>AI(Claude)가 단원별 기출의 출제 내용과 해설을 읽고 장을 쓰면, 다른 AI 검수자가 집필자가 보지 않은 기출과 지금 시행 중인 법령 원문에 대조해 틀린 곳을 고치고 빠진 내용을 보태요. 새 기출이 쌓이면 그 단원의 장을 다시 손봐요. 공식 교재가 아니며 오류가 있을 수 있어요. 틀린 곳은 <a href="/contact/">알려 주세요</a>.</p></section>`,
+  });
+  // 앱의 "교재" 탭이 읽는 JSON
+  fs.mkdirSync(path.join(DIST, "data", "book"), { recursive: true });
+  fs.writeFileSync(
+    path.join(DIST, "data", "book", `${t.fam}.json`),
+    JSON.stringify({ fam: t.fam, n: N, minY, maxY, total: chapters.length, written: written.length, recent: R >= 30,
+      chapters: chapters.map((c) => ({ no: c.no, title: c.u.name, lead: c.ch ? c.ch.leadText : (c.u.desc ?? ""), n: c.n, share: +f1(c.share), star: c.star, up: c.delta >= 1.5, down: c.delta <= -1.5, url: c.ch ? bookUrl(t.fam, c.no) : null })) }),
+  );
+  BOOKS.push({ t, chapters, written: written.length, examNames, N });
+}
+const bookOf = (examId) => BOOKS.filter((b) => b.t.exams[examId]);
+const bookFams = new Set(BOOKS.map((b) => b.t.fam));
+if (BOOKS.length) {
+  fs.writeFileSync(
+    path.join(DIST, "data", "book", "index.json"),
+    JSON.stringify(Object.fromEntries(CATALOG.exams.map((e) => [e.id, bookOf(e.id).sort((a, b) => subjRank(e, a.t) - subjRank(e, b.t) || b.t.cnt[e.id] - a.t.cnt[e.id]).map((b) => ({ fam: b.t.fam, subjects: b.t.exams[e.id], written: b.written, total: b.chapters.length }))]).filter(([, v]) => v.length))),
+  );
+  const nCh = BOOKS.reduce((a, b) => a + b.written, 0);
+  writePage("book", {
+    title: "과목별 무료 교재: 기출로 쓴 단원별 핵심 이론 정리 | 올테스트",
+    description: `공무원·PSAT·자격증 ${BOOKS.length}개 과목, ${nCh.toLocaleString()}개 장. 실제 기출에서 물어본 내용을 기준으로 쓴 단원별 이론 정리와 출제 포인트, 함정, 확인 문제.`,
+    pri: "0.8", freq: "weekly", mod: maxDay(LAYOUT_MOD, ...BOOKS.map((b) => b.t.mod)), go: { href: "/trend/", label: "과목별 출제 경향" },
+    body: `<nav class="crumb"><a href="/">올테스트</a> › 교재</nav>
+<h1>과목별 교재</h1>
+<p class="lead">${BOOKS.length}개 과목 · ${nCh.toLocaleString()}개 장 · 모두 무료</p>
+<section class="card prose"><p>시험 범위를 단원별로 한 장씩 정리한 교재예요. 실제 기출에서 물어본 내용을 빠짐없이 담는 것을 기준으로 쓰고, 장마다 <strong>개념 설명 → 시험에 나오는 포인트 → 자주 틀리는 함정 → 확인 문제</strong>와 그 단원의 출제 비중을 함께 실었어요. 같은 과목이 여러 시험에 나오면(예: 9급·7급·지방직 행정법) 한 교재로 묶었어요.</p></section>
+${CATALOG.exams.filter((e) => bookOf(e.id).length).map((e) => `<section class="card"><h2>${esc(e.name)}</h2><div class="chips">${bookOf(e.id).sort((a, b) => subjRank(e, a.t) - subjRank(e, b.t) || b.t.cnt[e.id] - a.t.cnt[e.id]).map((b) => `<a href="${bookUrl(b.t.fam)}">${esc(b.t.fam)}</a>`).join("")}</div></section>`).join("\n")}`,
+  });
+}
 // 소개·정책·문의
 const CONTACT = process.env.VITE_CONTACT || "";
 const REPO = "https://github.com/jungtaejoon/psat-mock";
@@ -786,7 +941,7 @@ writePage("about", {
 <li><strong>기출 풀기</strong>: ${totals.minY}~${totals.maxY}년 기출 ${totals.papers.toLocaleString()}개 문제지, ${totals.total.toLocaleString()}문항. 실전 모드(시험별 제한 시간·OMR 답안지)와 연습 모드(문항마다 채점·해설)가 있어요.</li>
 <li><strong>문항별 해설</strong>: 근거 → 선택지별 판단 → 시간 단축 팁 순서로 정리했어요.</li>
 <li><strong>과목별 출제 경향</strong>: 기출을 단원별로 나눠 센 <a href="/trend/">출제 비중과 최근 변화</a>를 과목마다 보여 줘요.</li>
-<li><strong>AI 모의고사</strong>: 기출의 단원별 출제 흐름을 본떠 새로 만든 문항으로, 풀 때마다 다른 시험지가 나와요.</li>
+${HAS_BOOK.size ? `<li><strong>과목별 교재</strong>: 기출에서 물어본 내용을 기준으로 쓴 <a href="/book/">단원별 이론 정리</a>. 장마다 출제 포인트·함정·확인 문제가 있어요.</li>\n` : ""}<li><strong>AI 모의고사</strong>: 기출의 단원별 출제 흐름을 본떠 새로 만든 문항으로, 풀 때마다 다른 시험지가 나와요.</li>
 <li><strong>기록·오답노트</strong>: 풀이 기록은 이용자의 기기(브라우저)에만 저장돼요.</li></ul>
 <h2>콘텐츠는 어디서 오나요</h2>
 <p>문제와 정답은 인사혁신처(사이버국가고시센터), 한국산업인력공단(큐넷) 등 시행 기관이 공개한 자료이고, 출처를 각 페이지에 밝혀요. 공공누리 표시가 있는 자료는 그 조건에 따라 씁니다. 최종(확정) 정답이 발표되면 그것을 반영해요.</p>
