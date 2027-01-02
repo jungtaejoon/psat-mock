@@ -1,0 +1,122 @@
+{
+ "papers": [
+  "gong9-2016-08-네트워크보안",
+  "gong9-2017-08-네트워크보안",
+  "gong9-2018-08-네트워크보안",
+  "gong9-2019-08-네트워크보안",
+  "gong9-2020-08-네트워크보안",
+  "gong9-2021-08-네트워크보안",
+  "gong9-2022-08-네트워크보안",
+  "gong9-2023-08-네트워크보안",
+  "gong9-2024-08-네트워크보안",
+  "gong9-2025-08-네트워크보안",
+  "gong9-2026-08-네트워크보안"
+ ],
+ "chapters": {
+  "u01": {
+   "written": "2027-01-02",
+   "updated": "2027-01-02",
+   "n": 11,
+   "upto": 2026,
+   "reviewed": true
+  },
+  "u02": {
+   "written": "2027-01-02",
+   "updated": "2027-01-02",
+   "n": 7,
+   "upto": 2026,
+   "reviewed": true
+  },
+  "u03": {
+   "written": "2027-01-02",
+   "updated": "2027-01-02",
+   "n": 21,
+   "upto": 2026,
+   "reviewed": true
+  },
+  "u04": {
+   "written": "2027-01-02",
+   "updated": "2027-01-02",
+   "n": 10,
+   "upto": 2026,
+   "reviewed": true
+  },
+  "u05": {
+   "written": "2027-01-02",
+   "updated": "2027-01-02",
+   "n": 18,
+   "upto": 2026,
+   "reviewed": true
+  },
+  "u06": {
+   "written": "2027-01-02",
+   "updated": "2027-01-02",
+   "n": 19,
+   "upto": 2026,
+   "reviewed": true
+  },
+  "u07": {
+   "written": "2027-01-02",
+   "updated": "2027-01-02",
+   "n": 7,
+   "upto": 2026,
+   "reviewed": true
+  },
+  "u08": {
+   "written": "2027-01-02",
+   "updated": "2027-01-02",
+   "n": 16,
+   "upto": 2026,
+   "reviewed": true
+  },
+  "u09": {
+   "written": "2027-01-02",
+   "updated": "2027-01-02",
+   "n": 12,
+   "upto": 2026,
+   "reviewed": true
+  },
+  "u10": {
+   "written": "2027-01-02",
+   "updated": "2027-01-02",
+   "n": 12,
+   "upto": 2026,
+   "reviewed": true
+  },
+  "u11": {
+   "written": "2027-01-02",
+   "updated": "2027-01-02",
+   "n": 14,
+   "upto": 2026,
+   "reviewed": true
+  },
+  "u12": {
+   "written": "2027-01-02",
+   "updated": "2027-01-02",
+   "n": 22,
+   "upto": 2026,
+   "reviewed": true
+  },
+  "u13": {
+   "written": "2027-01-02",
+   "updated": "2027-01-02",
+   "n": 18,
+   "upto": 2026,
+   "reviewed": true
+  },
+  "u14": {
+   "written": "2027-01-02",
+   "updated": "2027-01-02",
+   "n": 21,
+   "upto": 2026,
+   "reviewed": true
+  },
+  "u15": {
+   "written": "2027-01-02",
+   "updated": "2027-01-02",
+   "n": 12,
+   "upto": 2026,
+   "reviewed": true
+  }
+ }
+}
