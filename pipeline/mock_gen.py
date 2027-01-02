@@ -98,7 +98,8 @@ def tracks() -> list[dict]:
     by: dict[tuple, list] = collections.defaultdict(list)
     for p in ix:
         by[(p.get("exam", "psat"), group_of(p), p["subject"])].append(p)
-    this_year = dt.datetime.now(KST).year
+    # 달력이 아니라 모아 둔 기출의 최신 연도가 기준: 해가 바뀌었다고 새 기출도 없이 과목이 빠지지 않게
+    this_year = max((int(p["year"]) for ps in by.values() for p in ps), default=dt.datetime.now(KST).year)
     out = []
     for (exam, grp, subj), ps in by.items():
         if exam not in EXAMS:

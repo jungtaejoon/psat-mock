@@ -18,7 +18,8 @@ if (jobs) {
     const ch = parseChapter(fs.readFileSync(j.file, "utf8"), { min: j.min, title: j.title });
     return { file: j.file, errors: ch.errors, warnings: ch.warnings, chars: ch.chars };
   });
-  console.log(JSON.stringify(out));
+  // 출력이 64KB를 넘으면 파이프에서 잘리므로, 다 쓴 뒤에 끝낸다
+  await new Promise((r) => process.stdout.write(JSON.stringify(out) + "\n", r));
   process.exit(0);
 }
 let bad = 0;
