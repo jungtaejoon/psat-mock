@@ -1,0 +1,243 @@
+{
+ "papers": [
+  "gong7-2014-06-교육학",
+  "gong7-2015-06-교육학",
+  "gong7-2016-06-교육학",
+  "gong7-2017-06-교육학",
+  "gong7-2018-06-교육학",
+  "gong7-2019-06-교육학",
+  "gong7-2020-06-교육학",
+  "gong7-2021-06-교육학",
+  "gong7-2022-06-교육학",
+  "gong7-2023-06-교육학",
+  "gong7-2024-06-교육학",
+  "gong7-2025-06-교육학",
+  "gong7-2026-06-교육학",
+  "gong9-2014-08-교육학개론",
+  "gong9-2015-08-교육학개론",
+  "gong9-2016-08-교육학개론",
+  "gong9-2017-08-교육학개론",
+  "gong9-2018-08-교육학개론",
+  "gong9-2019-08-교육학개론",
+  "gong9-2020-08-교육학개론",
+  "gong9-2021-08-교육학개론",
+  "gong9-2022-08-교육학개론",
+  "gong9-2023-08-교육학개론",
+  "gong9-2024-08-교육학개론",
+  "gong9-2025-08-교육학개론",
+  "gong9-2026-08-교육학개론",
+  "local-2019-33-교육학개론",
+  "local-2020-33-교육학개론",
+  "local-2021-33-교육학개론",
+  "local-2022-33-교육학개론",
+  "local-2023-33-교육학개론",
+  "local-2024-33-교육학개론",
+  "local-2025-33-교육학개론",
+  "local-2026-33-교육학개론"
+ ],
+ "chapters": {
+  "u01": {
+   "written": "2027-01-02",
+   "updated": "2027-01-02",
+   "n": 8,
+   "upto": 2026,
+   "reviewed": true
+  },
+  "u02": {
+   "written": "2027-01-02",
+   "updated": "2027-01-02",
+   "n": 30,
+   "upto": 2026,
+   "reviewed": true
+  },
+  "u03": {
+   "written": "2027-01-02",
+   "updated": "2027-01-02",
+   "n": 38,
+   "upto": 2026,
+   "reviewed": true
+  },
+  "u04": {
+   "written": "2027-01-02",
+   "updated": "2027-01-02",
+   "n": 26,
+   "upto": 2026,
+   "reviewed": true
+  },
+  "u05": {
+   "written": "2027-01-02",
+   "updated": "2027-01-02",
+   "n": 25,
+   "upto": 2026,
+   "reviewed": true
+  },
+  "u06": {
+   "written": "2027-01-02",
+   "updated": "2027-01-02",
+   "n": 17,
+   "upto": 2026,
+   "reviewed": true
+  },
+  "u07": {
+   "written": "2027-01-02",
+   "updated": "2027-01-02",
+   "n": 13,
+   "upto": 2026,
+   "reviewed": true
+  },
+  "u08": {
+   "written": "2027-01-02",
+   "updated": "2027-01-02",
+   "n": 26,
+   "upto": 2026,
+   "reviewed": true
+  },
+  "u09": {
+   "written": "2027-01-02",
+   "updated": "2027-01-02",
+   "n": 13,
+   "upto": 2026,
+   "reviewed": true
+  },
+  "u10": {
+   "written": "2027-01-02",
+   "updated": "2027-01-02",
+   "n": 36,
+   "upto": 2026,
+   "reviewed": true
+  },
+  "u11": {
+   "written": "2027-01-02",
+   "updated": "2027-01-02",
+   "n": 20,
+   "upto": 2026,
+   "reviewed": true
+  },
+  "u12": {
+   "written": "2027-01-02",
+   "updated": "2027-01-02",
+   "n": 20,
+   "upto": 2026,
+   "reviewed": true
+  },
+  "u13": {
+   "written": "2027-01-02",
+   "updated": "2027-01-02",
+   "n": 16,
+   "upto": 2026,
+   "reviewed": true
+  },
+  "u14": {
+   "written": "2027-01-02",
+   "updated": "2027-01-02",
+   "n": 25,
+   "upto": 2026,
+   "reviewed": true
+  },
+  "u15": {
+   "written": "2027-01-02",
+   "updated": "2027-01-02",
+   "n": 27,
+   "upto": 2026,
+   "reviewed": true
+  },
+  "u16": {
+   "written": "2027-01-02",
+   "updated": "2027-01-02",
+   "n": 14,
+   "upto": 2026,
+   "reviewed": true
+  },
+  "u17": {
+   "written": "2027-01-02",
+   "updated": "2027-01-02",
+   "n": 19,
+   "upto": 2026,
+   "reviewed": true
+  },
+  "u18": {
+   "written": "2027-01-02",
+   "updated": "2027-01-02",
+   "n": 35,
+   "upto": 2026,
+   "reviewed": true
+  },
+  "u19": {
+   "written": "2027-01-02",
+   "updated": "2027-01-02",
+   "n": 42,
+   "upto": 2026,
+   "reviewed": true
+  },
+  "u20": {
+   "written": "2027-01-02",
+   "updated": "2027-01-02",
+   "n": 23,
+   "upto": 2026,
+   "reviewed": true
+  },
+  "u21": {
+   "written": "2027-01-02",
+   "updated": "2027-01-02",
+   "n": 49,
+   "upto": 2026,
+   "reviewed": true
+  },
+  "u22": {
+   "written": "2027-01-02",
+   "updated": "2027-01-02",
+   "n": 20,
+   "upto": 2026,
+   "reviewed": true
+  },
+  "u23": {
+   "written": "2027-01-02",
+   "updated": "2027-01-02",
+   "n": 19,
+   "upto": 2026,
+   "reviewed": true
+  },
+  "u24": {
+   "written": "2027-01-02",
+   "updated": "2027-01-02",
+   "n": 25,
+   "upto": 2026,
+   "reviewed": true
+  },
+  "u25": {
+   "written": "2027-01-02",
+   "updated": "2027-01-02",
+   "n": 18,
+   "upto": 2026,
+   "reviewed": true
+  },
+  "u26": {
+   "written": "2027-01-02",
+   "updated": "2027-01-02",
+   "n": 17,
+   "upto": 2026,
+   "reviewed": true
+  },
+  "u27": {
+   "written": "2027-01-02",
+   "updated": "2027-01-02",
+   "n": 16,
+   "upto": 2026,
+   "reviewed": true
+  },
+  "u28": {
+   "written": "2027-01-02",
+   "updated": "2027-01-02",
+   "n": 30,
+   "upto": 2026,
+   "reviewed": true
+  },
+  "u29": {
+   "written": "2027-01-02",
+   "updated": "2027-01-02",
+   "n": 43,
+   "upto": 2026,
+   "reviewed": true
+  }
+ }
+}
